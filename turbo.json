@@ -1,0 +1,48 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "db:generate": {
+      "dependsOn": ["^db:generate"],
+      "inputs": ["prisma/**", "prisma.config.ts"],
+      "outputs": ["src/database/generated/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["db:generate", "^db:generate"]
+    },
+    "build": {
+      "dependsOn": ["typecheck"],
+      "env": ["NEXT_PUBLIC_API_URL"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+    },
+    "test": {
+      "dependsOn": ["db:generate", "^db:generate"],
+      "outputs": []
+    },
+    "lint": {
+      "dependsOn": ["//#boundaries"],
+      "outputs": []
+    },
+    "//#boundaries": {
+      "outputs": []
+    },
+    "dev": {
+      "dependsOn": ["db:generate", "^db:generate"],
+      "cache": false,
+      "persistent": true
+    }
+  },
+  "boundaries": {
+    "tags": {
+      "core": {
+        "dependencies": {
+          "deny": ["app"]
+        }
+      },
+      "config": {
+        "dependencies": {
+          "deny": ["core", "app"]
+        }
+      }
+    }
+  }
+}

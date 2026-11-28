@@ -1,0 +1,10 @@
+// Domain models arrive with the Data model ticket (#15).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/database/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}

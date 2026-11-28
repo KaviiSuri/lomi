@@ -1,1 +1,9 @@
 .unipi/
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+packages/core/src/database/generated/
