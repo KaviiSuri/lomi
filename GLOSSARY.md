@@ -119,11 +119,19 @@ Whether a **Value** is pending (no **Review** in effect), approved, or corrected
 _Avoid_: State, review state
 
 **Carried Over**:
-Said of a **Value** whose **Review** in effect was made on the **Previous Value**, kept because the **Evidence** and the extracted content are unchanged. Separate from **Review Status**: a carried-over **Value** is still approved or corrected, and a pending **Value** is never carried over.
+Said of a **Value** whose **Review** in effect was made on the **Previous Value**, kept because the **Value** is **Unchanged**. Separate from **Review Status**: a carried-over **Value** is still approved or corrected, and a pending **Value** is never carried over.
 _Avoid_: Inherited, copied, migrated
 
+**Unchanged**:
+Said of a **Value** whose **Previous Value** has the same kind and equal extracted content, and whose **Evidence** is **Anchored** to the **Previous Value**'s. A **Gap** is **Unchanged** only when its **Previous Value** is also a **Gap** and the two **Parsed Texts** are the same once compared as **Verbatim** does. Any other **Value** with a **Previous Value** is changed.
+_Avoid_: Same, identical, stable
+
+**Anchored**:
+Said of a **Found Value**'s **Evidence** when the **Previous Value**'s **Evidence** still appears **Verbatim** in the new **Parsed Text**, at a place that overlaps the new **Evidence**. Where either passage sits in the document, and how often it occurs, does not matter.
+_Avoid_: Same quote, matching evidence
+
 **Previous Value**:
-The **Value** for the same **Field** in the **Current Extraction** that came before, from an earlier **Extraction** of the same **Version** or from the previous **Version**. A changed **Value** is shown beside it and its **Review History**.
+The **Value** for the same **Field** in the **Current Extraction** that came before a new one: the same **Version**'s, if it has one, otherwise that of the nearest earlier **Version** that has one. A changed **Value** is shown beside it and its **Review History**.
 _Avoid_: Old value, prior value
 
 **Review Progress**:
