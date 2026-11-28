@@ -1,0 +1,24 @@
+{
+  "name": "@lomi/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsdown",
+    "start": "node dist/index.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@lomi/core": "workspace:*",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@lomi/tsconfig": "workspace:*",
+    "@types/node": "24.19.4",
+    "tsdown": "0.23.7",
+    "tsx": "4.23.15"
+  }
+}
