@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Review screen mock</title>
+<!-- Throwaway mock for #24. Shows palette, layout and selection; not production code. -->
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Figtree:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:24px;font:13px Figtree,system-ui;background:var(--desk);color:var(--ink)}
+:root{--desk:#eeedf4;--paper:#fff;--ink:#26243a;--mut:#77748c;--rule:#e6e4ee;--hover:#f6f5fa;--pe:#ffe98a;--peS:#ffd21f;--ap:#c9f2dc;--apS:#4ee39a;--co:#ddd3ff;--coS:#a98bff;--ga:#ffd3dd;--peT:#7a5200;--apT:#17663a;--coT:#5b3fa8;--gaT:#9f1239;--blend:multiply}
+.dark{--desk:#15141c;--paper:#201f2a;--ink:#ecebf5;--mut:#9895ad;--rule:#2f2d3c;--hover:#28273400;--pe:rgba(255,222,90,.24);--peS:rgba(255,214,40,.7);--ap:rgba(80,230,160,.16);--apS:rgba(80,230,160,.55);--co:rgba(170,140,255,.22);--coS:rgba(170,140,255,.65);--ga:rgba(255,120,150,.18);--peT:#fcd34d;--apT:#86efac;--coT:#c4b5fd;--gaT:#fda4af;--blend:screen}
+.bar{margin-bottom:16px}.bar button{font:12px Figtree;padding:4px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--paper);color:var(--ink);cursor:pointer}
+.l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;max-width:1100px}
+.hd{font-weight:600;font-size:15px;margin-bottom:10px}.hd span{font-weight:400;color:var(--mut)}
+.tb{background:var(--paper);border-radius:12px;overflow:hidden}
+.r{display:grid;grid-template-columns:1fr auto 32px;gap:2px 10px;padding:9px 12px;border-top:1px solid var(--rule);cursor:pointer;align-items:center;transition:opacity .15s}
+.r:first-child{border-top:0}
+.lb{font-size:12px;color:var(--mut)}.v{font:600 14px "JetBrains Mono",monospace}.was{font-size:11.5px;color:var(--mut)}
+.c{font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;grid-row:1/span 3;grid-column:2}
+.pg{grid-row:1/span 3;grid-column:3;font-size:11px;color:var(--mut);text-align:right}
+.c.pe{background:var(--pe);color:var(--peT)}.c.ap{background:var(--ap);color:var(--apT)}.c.co{background:var(--co);color:var(--coT)}.c.ga{background:var(--ga);color:var(--gaT)}
+.sel .r{opacity:.4}.sel .r.on{opacity:1;background:var(--hover)}
+.dw{position:relative}.pgbar{font-size:12px;color:var(--mut);margin-bottom:10px}
+.doc{background:var(--paper);border-radius:3px;padding:24px;font:12px/1.8 "Courier Prime",monospace;white-space:pre;overflow:hidden;box-shadow:0 18px 40px -24px rgba(40,30,90,.4)}
+mark{color:inherit;cursor:pointer;padding:1px 3px;margin:0 -3px;border-radius:3px 6px 4px 7px/7px 3px 6px 3px;mix-blend-mode:var(--blend);transition:all .15s}
+mark.pe{background:var(--pe)}mark.ap{background:var(--ap)}mark.co{background:var(--co)}
+.sel mark{opacity:.3}.sel mark.on{opacity:1}.sel mark.on.pe{background:var(--peS)}.sel mark.on.ap{background:var(--apS)}.sel mark.on.co{background:var(--coS)}
+.note{position:absolute;right:-8px;width:230px;background:var(--paper);border-radius:12px;padding:10px 12px;box-shadow:0 14px 32px -12px rgba(40,30,90,.5);display:none;border-left:3px solid var(--peS)}
+.note b{font:600 14px "JetBrains Mono",monospace;display:block;margin:2px 0}
+.act{display:flex;gap:6px;margin-top:8px}.act button{font:600 12px Figtree;border:0;border-radius:8px;padding:5px 10px;cursor:pointer}
+.ok{background:var(--ink);color:var(--paper)}.fix{background:var(--rule);color:var(--ink)}
+</style></head><body>
+<div class="bar"><button onclick="document.body.classList.toggle('dark')">Toggle dark</button></div>
+<div class="l" id="m">
+<div><div class="hd">Invoice, Meridian Office Supplies <span>· v2 · 2 need review</span></div>
+<div class="tb">
+<div class="r" data-k="du"><span class="lb">Due date</span><span class="c pe">Needs review</span><span class="pg">p.1</span><span class="v">2025-11-13</span><span class="was">was <s>2025-10-14</s>, approved in v1</span></div>
+<div class="r" data-k="to"><span class="lb">Total amount</span><span class="c pe">Needs review</span><span class="pg">p.1</span><span class="v">$6,126.45</span><span class="was">was <s>$5,230.29</s>, approved in v1</span></div>
+<div class="r" data-k="ve"><span class="lb">Vendor · carried over from v1</span><span class="c co">Corrected</span><span class="pg">p.1</span><span class="v">Meridian Office Supplies LLC</span></div>
+<div class="r" data-k="no"><span class="lb">Invoice number · carried over from v1</span><span class="c ap">Approved</span><span class="pg">p.1</span><span class="v">INV-2025-0847</span></div>
+<div class="r" data-k="is"><span class="lb">Issue date · carried over from v1</span><span class="c ap">Approved</span><span class="pg">p.1</span><span class="v">2025-09-14</span></div>
+<div class="r" data-k="po"><span class="lb">PO number (illustrative gap)</span><span class="c ga">Not found</span><span class="pg">–</span><span class="was">No passage in the document mentions it</span></div>
+</div></div>
+<div class="dw"><div class="pgbar">Page 1 of 1</div>
+<div class="doc"><mark class="co" data-k="ve">MERIDIAN OFFICE SUPPLIES LLC</mark>
+482 Commerce Way, Suite 210
+Eastport, CA 94702
+
+INVOICE (REVISED)
+
+<mark class="ap" data-k="no">Invoice Number: INV-2025-0847</mark>
+<mark class="ap" data-k="is">Issue Date: 2025-09-14</mark>
+<mark class="pe" data-k="du">Due Date: 2025-11-13</mark>
+Payment Terms: Net 60
+
+Bill To:
+Lomi Labs Inc.
+900 Mission Street, Floor 5
+
+                          Subtotal:      $5,640.00
+                Sales Tax (8.625%):        $486.45
+                   <mark class="pe" data-k="to">Total Due:      $6,126.45</mark></div>
+<div class="note" id="n"><span class="lb" id="nl"></span><b id="nv"></b><div class="act"><button class="ok">Approve</button><button class="fix">Correct</button></div></div>
+</div></div>
+<script>
+const m=document.getElementById('m'),n=document.getElementById('n');
+const col={pe:'var(--peS)',ap:'var(--apS)',co:'var(--coS)'};
+m.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{const k=e.dataset.k;m.classList.add('sel');m.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x.dataset.k===k));
+const mk=m.querySelector('mark[data-k="'+k+'"]'),r=m.querySelector('.r[data-k="'+k+'"]');
+if(!mk){n.style.display='none';return}
+n.style.display='block';n.style.top=(mk.offsetTop+mk.offsetHeight+34)+'px';n.style.borderLeftColor=col[mk.classList[0]];
+document.getElementById('nl').textContent=r.querySelector('.lb').textContent.split(' · ')[0];document.getElementById('nv').textContent=r.querySelector('.v').textContent;});
+</script></body></html>
