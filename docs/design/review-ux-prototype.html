@@ -58,7 +58,8 @@ mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(-
 .note textarea{font:12px Figtree;height:44px;resize:none}
 .kbd{font:10px "JetBrains Mono";color:var(--mut);margin-left:3px}
 .hist{margin:4px 0 0;padding-left:14px;color:var(--mut);font-size:11px}
-.toast{background:var(--ap);color:var(--apT);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12.5px}
+.toast{background:var(--ap);color:var(--apT);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12.5px}.toast.bad{background:var(--ga);color:var(--gaT)}
+.pol{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0;font-size:12.5px}.pol span{min-width:250px;color:var(--muted-foreground,#777)}
 /* sim */
 .sim{margin-top:14px;border:1px dashed var(--border,#ccc);border-radius:12px;padding:12px 14px}
 .sim h3{margin:0 0 6px;font:600 13px Figtree}.sim p{margin:4px 0 8px;color:var(--muted-foreground,#777);font-size:12.5px;line-height:1.45}
@@ -151,12 +152,20 @@ const Lomi = (() => {
     const s = clone(s0); const now = s.clock = (s.clock||0)+1;
     const D = a.doc && doc(s,a.doc);
     switch(a.type){
+      case 'policy': { Object.assign(s, a.set); return s; }
       case 'upload': { // new document or new version
-        let d = D; if(!d){ d={id:a.doc,title:a.title,type:a.docType,versions:[]}; s.docs.push(d); }
+        let d = D, waitsFor = null;
+        if(!d){ d={id:a.doc,title:a.title,type:a.docType,versions:[]}; s.docs.push(d); }
+        else { // #20 candidates: a new version while the current one is still queued or extracting
+          const cv=currentVersion(d), le=latestExtraction(cv), busy = le && (le.status==='queued'||le.status==='extracting');
+          if(busy && s.policy==='reject'){ s.notice={doc:d.id,text:`Rejected: v${cv.n} is still ${le.status}. Upload v${cv.n+1} again once it finishes.`}; return s; }
+          if(busy && s.policy==='supersede'){ le.status='failed'; le.reason=`Superseded: v${cv.n+1} arrived before this finished.`; le.superseded=true; }
+          if(busy && s.policy==='queue') waitsFor = cv.n;
+        }
         const v = {n:d.versions.length+1, fixture:a.fixture, uploadedAt:now, extractions:[]};
-        d.versions.push(v); v.extractions.push({id:id('e'),status:'queued',at:now,values:null});
+        d.versions.push(v); v.extractions.push({id:id('e'),status:'queued',at:now,values:null,waitsFor});
         return s; }
-      case 'start': { const e=latestExtraction(currentVersionOf(D,a)); if(e.status==='queued') e.status='extracting'; return s; }
+      case 'start': { const v=currentVersionOf(D,a), e=latestExtraction(v); if(e.status==='queued' && !blocked(D,e)) e.status='extracting'; return s; }
       case 'fail': { const e=latestExtraction(currentVersionOf(D,a)); if(e.status==='queued'||e.status==='extracting'){ e.status='failed'; e.reason=a.reason; } return s; }
       case 'succeed': {
         const v=currentVersionOf(D,a), e=latestExtraction(v); if(e.status!=='extracting') return s;
@@ -173,16 +182,19 @@ const Lomi = (() => {
             if(same && reviewInEffect(s,p)) x.carriedFrom=p.id; }
           return x; });
         e.status='extracted'; return s; }
-      case 'retry': { const v=currentVersionOf(D,a); const e=latestExtraction(v); if(e.status==='failed') v.extractions.push({id:id('e'),status:'queued',at:now,values:null}); return s; }
+      case 'retry': case 'reextract': { // both start a new Extraction of the same Version; never two in flight
+        const v=currentVersionOf(D,a); const e=latestExtraction(v);
+        if(e.status==='failed' || (a.type==='reextract' && e.status==='extracted')) v.extractions.push({id:id('e'),status:'queued',at:now,values:null}); return s; }
       case 'review': { const f=valueById(s,a.value); f.x.reviews.push({kind:a.kind,content:a.content??null,note:a.note||'',by:'Kavii',at:now,onVersion:f.v.n}); return s; }
     }
     return s;
   }
   const currentVersionOf = (d,a) => a.version ? d.versions.find(v=>v.n===a.version) : currentVersion(d);
+  const blocked = (d,e) => { if(!e.waitsFor) return false; const w=latestExtraction(d.versions.find(v=>v.n===e.waitsFor)); return w.status==='queued'||w.status==='extracting'; };
 
   let TEXT = {};
   const setText = t => { TEXT = t; };
-  return {FIELDS,LABEL,TYPE,reduce,setText,findVerbatim,doc,currentVersion,latestExtraction,currentExtraction,valueById,reviewInEffect,carried,reviewStatus,effective,progress,docStatus};
+  return {FIELDS,LABEL,TYPE,reduce,setText,findVerbatim,doc,currentVersion,latestExtraction,currentExtraction,valueById,reviewInEffect,carried,reviewStatus,effective,progress,docStatus,blocked};
 })();
 </script>
 
@@ -300,7 +312,7 @@ const up = k => ({type:'upload',...DOCS[k]});
 
 // Seed that shows every list state at once
 function seed(){
-  let s={docs:[]};
+  let s={docs:[],policy:'reject',noValues:'none'};
   const R=(a)=>{s=Lomi.reduce(s,a)};
   R(up('invoice'));R({type:'start',doc:'doc-invoice-001'});R({type:'succeed',doc:'doc-invoice-001'});
   R(up('lease'));R({type:'start',doc:'doc-lease-001'});
@@ -309,6 +321,15 @@ function seed(){
   return s;
 }
 
+const NEXTV = {'doc-invoice-001':'invoice-v2'};
+const R = (s,a) => Lomi.reduce(s,a);
+// invoice v1 fully reviewed: vendor corrected, the rest approved
+function seedReviewed(){
+  let s=seed(); const e=Lomi.currentExtraction(s.docs[0].versions[0]);
+  for(const x of e.values) s = x.field==='vendor_name' ? R(s,{type:'review',value:x.id,kind:'correct',content:'Meridian Office Supplies LLC',note:'Title case, as on the cheque'}) : R(s,{type:'review',value:x.id,kind:'approve'});
+  return s;
+}
+function seedInvoiceBusy(){ let s={docs:[],policy:'reject',noValues:'none'}; s=R(s,up('invoice')); s=R(s,{type:'start',doc:'doc-invoice-001'}); return s; }
 let S = seed(), UI = {screen:'list', doc:null, version:null, sel:null, editing:false, toast:null, dark:false}, LAST=null;
 const dispatch = a => { LAST=a; S = Lomi.reduce(S,a); render(); };
 
@@ -328,8 +349,9 @@ function listView(){
   const rows = S.docs.map(d=>{
     const v=Lomi.currentVersion(d), le=Lomi.latestExtraction(v), ce=Lomi.currentExtraction(v), st=le.status, p=Lomi.progress(S,ce);
     let prog = ce ? progBar(p)+`<div class="pr">${progText(p)}</div>` : '<span class="m">No values yet</span>';
-    if(st==='failed' && !ce) prog = `<div class="fail">${esc(le.reason)}</div><button data-retry="${d.id}" style="margin-top:4px">Retry</button>`;
-    return `<div class="r" data-open="${d.id}"><div><div class="t">${esc(d.title)}</div><div class="m">${Lomi.TYPE[d.type]} · v${v.n}${d.versions.length>1?` of ${d.versions.length}`:''}</div></div>
+    if(st==='failed') prog = (ce?progBar(p)+`<div class="pr">${progText(p)}</div>`:'')+`<div class="fail">${esc(le.reason)}</div><button data-retry="${d.id}" style="margin-top:4px">Retry</button>`;
+    const wait = Lomi.blocked(d,le) ? ` · waits for v${le.waitsFor}` : '';
+    return `<div class="r" data-open="${d.id}"><div><div class="t">${esc(d.title)}</div><div class="m">${Lomi.TYPE[d.type]} · v${v.n}${d.versions.length>1?` of ${d.versions.length}`:''}${wait}</div></div>
       <div><span class="chip ${STAT[st][0]}">${STAT[st][1]}</span></div><div>${prog}</div></div>`; }).join('');
   const need = S.docs.filter(d=>{const ce=Lomi.currentExtraction(Lomi.currentVersion(d));return ce&&Lomi.progress(S,ce).pending}).length;
   const failed = S.docs.filter(d=>Lomi.docStatus(d)==='failed').length;
@@ -338,31 +360,46 @@ function listView(){
 }
 
 // ---------- detail
-const ORDER = (s,x)=> x.content===null ? 2 : Lomi.reviewStatus(s,x)==='pending' ? 0 : 1;
+// Q4 (decided): one Needs review group (found values, then gaps), then Done. Field order within.
+const ORDER = (s,x)=> Lomi.reviewStatus(s,x)==='pending' ? (x.content===null?1:0) : 2;
+const GROUP = g => g<2 ? 0 : 1;
+const sortVals = (d,vals) => [...vals].sort((a,b)=>ORDER(S,a)-ORDER(S,b)||Lomi.FIELDS[d.type].indexOf(a.field)-Lomi.FIELDS[d.type].indexOf(b.field));
 function detailView(){
-  const d=Lomi.doc(S,UI.doc), v=d.versions.find(v=>v.n===UI.version)||Lomi.currentVersion(d);
-  const isCur = v===Lomi.currentVersion(d), le=Lomi.latestExtraction(v), ce=Lomi.currentExtraction(v), p=Lomi.progress(S,ce);
-  const vals = ce ? [...ce.values].sort((a,b)=>ORDER(S,a)-ORDER(S,b)||Lomi.FIELDS[d.type].indexOf(a.field)-Lomi.FIELDS[d.type].indexOf(b.field)) : [];
+  const d=Lomi.doc(S,UI.doc), cur=Lomi.currentVersion(d), v=d.versions.find(v=>v.n===UI.version)||cur;
+  const isCur = v===cur, le=Lomi.latestExtraction(v), own=Lomi.currentExtraction(v);
+  // #20/#23 candidate: while the current version has no values of its own, optionally show the previous version's, read-only
+  let shownV=v, ce=own;
+  if(!own && isCur && S.noValues==='previous'){ for(let k=d.versions.indexOf(v)-1;k>=0;k--){ const c=Lomi.currentExtraction(d.versions[k]); if(c){ shownV=d.versions[k]; ce=c; break; } } }
+  const readOnly = !isCur || shownV!==v, p=Lomi.progress(S,ce);
+  const vals = ce ? sortVals(d,ce.values) : [];
+  const fromPrev = shownV!==v ? ` Showing v${shownV.n}'s values, read-only, until v${v.n} has its own.` : '';
   let banner='';
-  if(le.status==='failed') banner=`<div class="banner fail"><div class="sp"><b>Extraction failed.</b> ${esc(le.reason)}${ce?' Showing the last good values.':''}</div><button data-retry="${d.id}">Retry</button></div>`;
-  if(le.status==='queued'||le.status==='extracting') banner=`<div class="banner run"><div class="sp"><b>${le.status==='queued'?'Queued for extraction.':'Extracting values…'}</b> ${ce?'Showing the last good values until it finishes.':'This page updates on its own.'}</div></div>`;
+  if(le.status==='failed') banner=`<div class="banner fail"><div class="sp"><b>${le.superseded?'Stopped.':'Extraction failed.'}</b> ${esc(le.reason)}${own?' Showing the last good values; you can keep reviewing them.':fromPrev}</div>${isCur?`<button data-retry="${d.id}">Retry</button>`:''}</div>`;
+  if(le.status==='queued'||le.status==='extracting'){
+    const wait = Lomi.blocked(d,le) ? ` Waits for v${le.waitsFor} to finish first.` : '';
+    banner=`<div class="banner run"><div class="sp"><b>${le.status==='queued'?'Queued for extraction.':'Extracting values…'}</b>${wait} ${own?'Showing the last good values until it finishes.':fromPrev||'This page updates on its own.'}</div></div>`; }
   let groups='', last=-1;
-  const GN=['Needs review','Done','Not found in the document'];
-  for(const x of vals){ const g=ORDER(S,x); if(g!==last){ groups+=`<div class="g">${GN[g]}</div>`; last=g; } groups+=valueRow(d,x); }
-  const list = ce ? `<div class="card vl">${groups}</div>` : `<div class="card"><div class="empty">${le.status==='failed'?'No values: the extraction failed before producing any.':'Values appear here when extraction finishes.'}</div></div>`;
+  const GN=['Needs review','Done'];
+  for(const x of vals){ const g=GROUP(ORDER(S,x)); if(g!==last){ groups+=`<div class="g">${GN[g]}</div>`; last=g; } groups+=valueRow(d,x); }
+  const list = ce ? `<div class="card vl" style="${readOnly&&shownV!==v?'opacity:.6':''}">${groups}</div>` : `<div class="card"><div class="empty">${le.status==='failed'?'No values: the extraction stopped before producing any.':'Values appear here when extraction finishes.'}${d.versions.length>1&&isCur?`<br><button class="link" data-ver="${v.n-1}">See v${v.n-1}'s values</button>`:''}</div></div>`;
   const vsw = d.versions.length>1 ? d.versions.map(x=>`<button class="${x===v?'pri':''}" data-ver="${x.n}">v${x.n}</button>`).join(' ') : '';
+  const inflight = le.status==='queued'||le.status==='extracting';
+  const acts = isCur ? `<button data-upload="${d.id}" ${NEXTV[d.id]&&!d.versions.some(x=>x.fixture===NEXTV[d.id])?'':'disabled title="No fake next version for this document"'}>Upload new version</button>
+    <button data-reextract="${d.id}" ${le.status==='extracted'?'':'disabled'} title="Run extraction again on this version">Re-extract</button>` : '';
   return `<div class="top"><button class="link" data-nav="list">Documents</button><span class="crumb">/</span></div>
   <div class="top"><div><h2>${esc(d.title)}</h2><div class="sub">${Lomi.TYPE[d.type]} · v${v.n}${isCur?'':' (older version, read-only)'} · <span class="chip ${STAT[le.status][0]}">${STAT[le.status][1]}</span></div></div><div class="sp"></div>${vsw}</div>
-  ${UI.toast?`<div class="toast">${UI.toast}</div>`:''}${banner}
-  ${ce?`<div style="margin-bottom:10px">${progBar(p)}<div class="pr" style="margin-top:4px">${progText(p)}</div></div>`:''}
-  <div class="dt ${UI.sel?'sel':''}">${list}<div class="dw"><div class="pg"><span>Page 1 of 1</span></div><div class="doc ${ce?'':'wait'}">${docText(v,ce)}</div>${note(d,v,isCur)}</div></div>`;
+  ${acts?`<div class="top" style="margin-top:-4px">${acts}</div>`:''}
+  ${UI.toast?`<div class="toast ${UI.toastBad?'bad':''}">${UI.toast}</div>`:''}${banner}
+  ${ce?`<div style="margin-bottom:10px">${progBar(p)}<div class="pr" style="margin-top:4px">${shownV!==v?`v${shownV.n}: `:''}${progText(p)}</div></div>`:''}
+  <div class="dt ${UI.sel?'sel':''}">${list}<div class="dw"><div class="pg"><span>Page 1 of 1${shownV!==v?` · v${shownV.n}'s PDF`:''}</span></div><div class="doc ${ce?'':'wait'}">${docText(shownV,ce)}</div>${note(d,v,!readOnly)}</div></div>`;
 }
 function wasLine(x){
   if(!x.prevId || x.carriedFrom) return '';
   const p=Lomi.valueById(S,x.prevId).x, r=Lomi.reviewInEffect(S,p);
-  const pv = Lomi.effective(S,p); const how = !r?'not reviewed':r.kind==='approve'?'approved':'corrected';
-  if(pv===Lomi.effective(S,x) && Lomi.reviewStatus(S,x)!=='pending') return '';
-  return `was <s>${esc(pv??'not found')}</s>, ${how} in v${r?r.onVersion:x.prevN}`;
+  const pv = Lomi.effective(S,p), same = pv===x.content;
+  if(!r) return same ? '' : `v${x.prevN} had <s>${esc(pv??'not found')}</s>, never reviewed`;
+  const how = r.kind==='approve'?'approved':'corrected';
+  return same ? `unchanged value, but its passage changed; ${how} in v${r.onVersion}` : `was <s>${esc(pv??'not found')}</s>, ${how} in v${r.onVersion}`;
 }
 function valueRow(d,x){
   const gap=x.content===null, rs=Lomi.reviewStatus(S,x), r=Lomi.reviewInEffect(S,x), car=Lomi.carried(S,x);
@@ -393,7 +430,7 @@ function note(d,v,isCur){
   if(r) body += `<div class="x">${{approve:gap?'Confirmed absent':'Approved',correct:'Corrected'}[r.kind]} by ${r.by} in v${r.onVersion}${r.note?`: “${esc(r.note)}”`:''}${Lomi.carried(S,x)?', carried over':''}</div>`;
   const hist = x.reviews.length>1 ? `<ol class="hist">${x.reviews.map(h=>`<li>${h.kind==='approve'?'Approved':'Corrected to '+esc(h.content)}${h.note?` (“${esc(h.note)}”)`:''}</li>`).join('')}</ol>`:'';
   body += hist;
-  if(!isCur) body += `<div class="x">Older version: reviews happen on the current version.</div>`;
+  if(!isCur) body += `<div class="x">Read-only: reviews happen on the current version's own values.</div>`;
   else if(UI.editing) body += `<input id="cv" value="${esc(Lomi.effective(S,x)??'')}" placeholder="Correct value"><textarea id="cn" placeholder="Note (optional)"></textarea>
     <div class="act"><button class="pri" data-act="save">Save correction</button><button data-act="cancel">Cancel</button></div>`;
   else body += `<div class="act"><button class="pri" data-act="approve">${gap?'Confirm not in document':'Approve'}<span class="kbd">A</span></button><button data-act="correct">${gap?'Add value':'Correct'}<span class="kbd">C</span></button></div>`;
@@ -414,16 +451,25 @@ function render(){
 }
 function nextPending(fromId){
   const d=Lomi.doc(S,UI.doc), ce=Lomi.currentExtraction(Lomi.currentVersion(d)); if(!ce) return null;
-  const vals=[...ce.values].sort((a,b)=>ORDER(S,a)-ORDER(S,b)||Lomi.FIELDS[d.type].indexOf(a.field)-Lomi.FIELDS[d.type].indexOf(b.field));
+  const vals=sortVals(d,ce.values);
   const pend=vals.filter(x=>Lomi.reviewStatus(S,x)==='pending'); return pend[0]?.id||null;
 }
-function afterReview(){
+function uploadNext(docId){
+  const d=Lomi.doc(S,docId), before=d.versions.length; const fx=NEXTV[docId];
+  S=R(S,{type:'upload',doc:docId,fixture:fx}); LAST={type:'upload',doc:docId,version:before+1};
+  UI.screen='detail'; UI.doc=docId; UI.version=null; UI.sel=null; UI.editing=false;
+  if(S.notice){ UI.toast=S.notice.text; UI.toastBad=true; S={...S,notice:null}; } else { UI.toast=`v${before+1} uploaded.`; UI.toastBad=false; }
+  render();
+}
+function afterReview(){ UI.toastBad=false;
   UI.editing=false; const nx=nextPending(UI.sel); UI.sel=nx;
   UI.toast = nx ? null : 'All values on this version are reviewed.';
 }
 app.addEventListener('click',e=>{
-  const t=e.target.closest('[data-open],[data-nav],[data-sel],[data-act],[data-retry],[data-ver],[data-dark]'); if(!t) return;
+  const t=e.target.closest('[data-open],[data-nav],[data-sel],[data-act],[data-retry],[data-ver],[data-dark],[data-upload],[data-reextract]'); if(!t) return;
   if(t.dataset.retry){ e.stopPropagation(); dispatch({type:'retry',doc:t.dataset.retry}); return; }
+  if(t.dataset.upload){ uploadNext(t.dataset.upload); return; }
+  if(t.dataset.reextract){ dispatch({type:'reextract',doc:t.dataset.reextract}); return; }
   if(t.dataset.open){ UI={...UI,screen:'detail',doc:t.dataset.open,version:null,sel:null,editing:false,toast:null}; UI.sel=nextPending(); return render(); }
   if(t.dataset.nav){ UI={...UI,screen:'list',sel:null,editing:false,toast:null}; return render(); }
   if(t.dataset.ver){ UI.version=+t.dataset.ver; UI.sel=null; UI.editing=false; return render(); }
@@ -452,26 +498,45 @@ const SCEN = [
    reset:()=>seed(), steps:[['Go to the list',()=>{UI={...UI,screen:'list'}}],['LLM call fails',()=>dispatch({type:'fail',doc:'doc-lease-001',reason:'The model provider timed out after 3 attempts.'})],
      ['Open the lease',()=>{UI={...UI,screen:'detail',doc:'doc-lease-001',version:null,sel:null};}],['Click Retry on the page (or here)',()=>dispatch({type:'retry',doc:'doc-lease-001'})],
      ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-lease-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-lease-001'});UI.sel=nextPending();}]]},
+  {name:'4 · Revised invoice', desc:'Invoice v1 is fully reviewed (vendor corrected, the rest approved). The client sends v2. After it extracts, exactly due date and total amount need review, each with its v1 value beside it; the other three are carried over.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2 (header button)',()=>uploadNext('doc-invoice-001')],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-invoice-001'});UI.toast=null;UI.sel=nextPending();}],['Look at v1 (read-only)',()=>{UI.version=1;UI.sel=null;}]]},
+  {name:'5 · v2 fails, no values of its own', desc:'Same reviewed invoice, but v2\'s first extraction fails. v2 has no Current Extraction. Flip the second #20 switch above to compare: show v1\'s values read-only under the banner, or show none with a link to v1.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2',()=>uploadNext('doc-invoice-001')],['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],
+     ['LLM call fails',()=>dispatch({type:'fail',doc:'doc-invoice-001',reason:'The model provider timed out after 3 attempts.'})]]},
+  {name:'6 · Re-extract fails over good values', desc:'Reviewed invoice v1. Someone clicks Re-extract (or an impatient double upload). The new extraction fails: the banner sits over the last good values, which stay reviewable. Then retry succeeds: every reviewed value carries over, because nothing changed.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Click Re-extract',()=>dispatch({type:'reextract',doc:'doc-invoice-001'})],['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],
+     ['LLM call fails',()=>dispatch({type:'fail',doc:'doc-invoice-001',reason:'The model returned invalid structured output.'})],['Retry',()=>dispatch({type:'retry',doc:'doc-invoice-001'})],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-invoice-001'});UI.sel=nextPending();}]]},
+  {name:'7 · v2 arrives mid-extraction (#20)', desc:'Invoice v1 is still extracting when v2 is uploaded. Pick a candidate with the first #20 switch above, then run the steps. Reject: the upload is refused with a message. Queue: v2 waits until v1 finishes, then compares against v1. Supersede: v1 is stopped and v2 starts now, with nothing to carry over.',
+   reset:()=>({...seedInvoiceBusy(),policy:S.policy,noValues:S.noValues}), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2',()=>uploadNext('doc-invoice-001')]]},
 ];
+const openDoc = id => { UI={...UI,screen:'detail',doc:id,version:null,editing:false,toast:null}; UI.sel=nextPending(); };
 let tab=0, stepAt=0;
 function renderSim(){
   document.getElementById('tabs').innerHTML = SCEN.map((s,i)=>`<button class="${i===tab?'on':''}" data-tab="${i}">${s.name}</button>`).join('');
   const sc=SCEN[tab];
   document.getElementById('scen').innerHTML = `<p>${sc.desc}</p><div class="steps">${sc.steps.map((st,i)=>`<button class="${i<stepAt?'done':i===stepAt?'next':''}" data-step="${i}">${i+1}. ${st[0]}</button>`).join('')}<button data-reset>Reset scenario</button></div>`;
-  const inflight = S.docs.filter(d=>['queued','extracting'].includes(Lomi.docStatus(d)));
-  document.getElementById('free').innerHTML = '<p style="margin-top:10px">Free play:</p>' + S.docs.map(d=>{ const st=Lomi.docStatus(d), k=d.id;
-    return st==='queued'?`<button data-free="start" data-d="${k}">Worker starts: ${esc(d.title.split(',')[0])}</button>`
-      : st==='extracting'?`<button data-free="succeed" data-d="${k}">Extraction succeeds: ${esc(d.title.split(',')[0])}</button><button data-free="fail" data-d="${k}">Extraction fails: ${esc(d.title.split(',')[0])}</button>`:''; }).join('');
+  const sw=(key,opts)=>opts.map(([v,l])=>`<button data-pol="${key}" data-v="${v}" style="${S[key]===v?'outline:2px solid var(--brand,#7a5af8)':''}">${l}</button>`).join('');
+  let free = `<div class="pol"><span>#20 candidate, new version mid-extraction:</span>${sw('policy',[['reject','Reject'],['queue','Queue'],['supersede','Supersede']])}</div>
+    <div class="pol"><span>#20 candidate, new version has no values yet:</span>${sw('noValues',[['none','Show none, link to previous'],['previous','Show previous version\'s, read-only']])}</div><p style="margin-top:10px">Free play:</p>`;
+  for(const d of S.docs) for(const v of d.versions){ const e=Lomi.latestExtraction(v), nm=esc(d.title.split(',')[0])+(d.versions.length>1?` v${v.n}`:''), k=`data-d="${d.id}" data-ver="${v.n}"`;
+    if(e.status==='queued') free += Lomi.blocked(d,e)?`<button disabled>${nm} waits for v${e.waitsFor}</button>`:`<button data-free="start" ${k}>Worker starts: ${nm}</button>`;
+    if(e.status==='extracting') free += `<button data-free="succeed" ${k}>Extraction succeeds: ${nm}</button><button data-free="fail" ${k}>Extraction fails: ${nm}</button>`; }
+  for(const d of S.docs) if(NEXTV[d.id] && !d.versions.some(x=>x.fixture===NEXTV[d.id])) free += `<button data-free="upload" data-d="${d.id}">Client uploads next version: ${esc(d.title.split(',')[0])}</button>`;
+  document.getElementById('free').innerHTML = free;
   document.getElementById('state').innerHTML = S.docs.map(d=>{ const v=Lomi.currentVersion(d), ce=Lomi.currentExtraction(v), p=Lomi.progress(S,ce);
     return `${esc(d.title)}: v${v.n}, latest extraction ${Lomi.latestExtraction(v).status}${v.extractions.length>1?` (${v.extractions.length} extractions)`:''}${ce?`, current extraction values: ${p.pending} pending, ${p.approved} approved, ${p.corrected} corrected, ${p.carried} carried over`:', no current extraction'}`; }).join('\n')
     + (LAST?`\n<span class="chg">Last action: ${esc(JSON.stringify(LAST))}</span>`:'');
 }
 document.querySelector('.sim').addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return;
-  if(t.dataset.tab){ tab=+t.dataset.tab; stepAt=0; S=SCEN[tab].reset(); UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
-  if(t.hasAttribute('data-reset')){ stepAt=0; S=SCEN[tab].reset(); UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
+  if(t.dataset.tab){ tab=+t.dataset.tab; stepAt=0; const keep={policy:S.policy,noValues:S.noValues}; S={...SCEN[tab].reset(),...keep}; UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
+  if(t.hasAttribute('data-reset')){ stepAt=0; const keep={policy:S.policy,noValues:S.noValues}; S={...SCEN[tab].reset(),...keep}; UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
   if(t.dataset.step){ const i=+t.dataset.step; SCEN[tab].steps[i][1](); stepAt=i+1; return render(); }
-  if(t.dataset.free){ const a={type:t.dataset.free,doc:t.dataset.d}; if(a.type==='fail') a.reason='The model provider timed out after 3 attempts.'; dispatch(a); if(UI.screen==='detail'&&!UI.sel) {UI.sel=nextPending(); render();} }
+  if(t.dataset.pol){ S=R(S,{type:'policy',set:{[t.dataset.pol]:t.dataset.v}}); return render(); }
+  if(t.dataset.free==='upload'){ uploadNext(t.dataset.d); return; }
+  if(t.dataset.free){ const a={type:t.dataset.free,doc:t.dataset.d,version:+t.dataset.ver}; if(a.type==='fail') a.reason='The model provider timed out after 3 attempts.'; dispatch(a); if(UI.screen==='detail'&&!UI.sel) {UI.sel=nextPending(); render();} }
 });
 render();
 </script></body></html>
