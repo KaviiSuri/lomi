@@ -73,10 +73,10 @@ Stable snake_case text in `errorCode`. Whether a code retries is a property of t
 |---|---|---|
 | `pdf_unreadable` | the parser throws | no |
 | `pdf_no_text` | Parsed Text is empty or only whitespace (a scanned PDF) | no |
-| `llm_timeout` | our 60 s abort | yes |
+| `llm_timeout` | our 30 s abort | yes |
 | `llm_rate_limited` | the provider returns 429 | yes |
 | `llm_unavailable` | the provider returns 5xx, or the network fails | yes |
-| `llm_output_invalid` | no schema-valid output after the AI SDK's own repair | yes |
+| `llm_output_invalid` | no schema-valid output: the AI SDK throws `NoObjectGeneratedError`, including on a safety stop | yes |
 | `llm_rejected` | any other 4xx: auth, bad request, refusal | no |
 | `worker_lost` | the worker died mid-run | yes |
 | `worker_stopped` | graceful shutdown aborted the run | yes |
@@ -108,7 +108,7 @@ The README lists the manual checks for a grader: `docker compose restart worker`
 ## Handed on
 
 - **#19:** carry-over runs inside the final transaction.
-- **#16:** what the transcript holds for a failed call, and the final `llm_*` codes.
+- **#16:** settled there: a failed call's transcript holds the request messages and the error; the `llm_*` codes stay as listed.
 - **#22:** the five tests above.
 - **#21:** the manual Retry endpoint path and the 409 shape.
 - **#20:** whether supersede adds a status. Nothing here assumes either way.
