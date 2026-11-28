@@ -43,7 +43,7 @@ _Avoid_: Schema, template, expected fields
 ### Extraction
 
 **Extraction**:
-One run of the LLM over a **Version**'s **Parsed Text**, kept with its full LLM conversation and its outcome. A retry is a new **Extraction**, so a **Version** can have several.
+One run of the LLM over a **Version**'s **Parsed Text**, kept with its full LLM conversation and its outcome. A **Retry** is a new **Extraction**, so a **Version** can have several.
 _Avoid_: Attempt, job, run
 
 **Extraction Status**:
@@ -57,6 +57,10 @@ _Avoid_: Last run
 **Current Extraction**:
 The most recent extracted **Extraction** of a **Version**. Its **Values** are the ones shown and reviewed, even when a later **Extraction** has failed.
 _Avoid_: Active extraction, latest values
+
+**Retry**:
+A new **Extraction** of a **Version** started after its **Latest Extraction** finished. It is automatic after a failure from a passing cause, up to three **Extractions** in a row, or manual by a **Reviewer** whenever none is queued or extracting.
+_Avoid_: Attempt, rerun, resubmit
 
 ### Values
 
