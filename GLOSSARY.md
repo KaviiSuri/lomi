@@ -72,6 +72,10 @@ _Avoid_: Hit, match
 The exact passage of the **Version**'s **Parsed Text** that a **Found Value** was read from.
 _Avoid_: Quote, source, citation, snippet
 
+**Verbatim**:
+Said of **Evidence** that appears in the **Parsed Text** character for character, except for differences the parser or typography introduces: any run of whitespace counts as one space, and Unicode compatibility forms, curly quotes and dash variants count as their plain forms. Case and all other punctuation must match. **Evidence** may appear more than once.
+_Avoid_: Exact match, fuzzy match, found in text
+
 **Gap**:
 A **Value** with no content and a **Gap Reason**. A **Gap** is never a guess.
 _Avoid_: Missing value, null, empty
