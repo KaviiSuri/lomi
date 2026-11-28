@@ -1,0 +1,9 @@
+# Evidence is unchanged when the old passage is still in the new text, overlapping the new Evidence
+
+A Review carries over when the Value is Unchanged: same kind, equal extracted content, and Anchored Evidence. Anchored means the Previous Value's Evidence still appears Verbatim in the new Version's Parsed Text, at a place that overlaps one of the new Value's Evidence occurrences. Positions and occurrence counts are never compared. We chose this over comparing the two Evidence strings because the LLM does not quote the same passage twice for unchanged text: on #16's live runs, 18 quotes across three fields and three models gave 90 run pairs, and exact match on the normalised Evidence carried 34 of them while the anchor carried all 90. We chose it over "one Evidence contains the other" and over comparing content alone because both carried an approval onto a changed total when a run reported the old figure next to a new passage (#17 has no value-in-evidence check). Measured in #19 on the invoice fixtures: due_date and total_amount come out changed, the other three carry over, with or without labels, odd whitespace, or the text shifting.
+
+## Consequences
+
+- A quote that leaves out the value, such as a bare clause heading, does not overlap one that contains it, so the Value goes back to pending. The prompt (#16) requires the quote to contain the value as written, with its label.
+- A Gap has no Evidence, so it carries over only when the Previous Value is also a Gap and the two Parsed Texts compare equal through the Verbatim normaliser: always on a re-extract of the same Version, never across Versions whose text differs.
+- Carry-over needs the new Parsed Text when the Extraction is written, which the worker already has. The decision is stored (ADR 0002), so changing this rule later does not rewrite what earlier screens show.
