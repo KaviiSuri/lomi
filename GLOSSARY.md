@@ -69,11 +69,11 @@ A **Value** that has content matching its **Field Type**, together with its **Ev
 _Avoid_: Hit, match
 
 **Evidence**:
-The exact passage of the **Version**'s **Parsed Text** that a **Found Value** was read from.
+The exact passage of the **Version**'s **Parsed Text** that a **Found Value** was read from, taken from the **Parsed Text** itself where the LLM's quote matched it **Verbatim**. The same passage can occur more than once.
 _Avoid_: Quote, source, citation, snippet
 
 **Verbatim**:
-Said of **Evidence** that appears in the **Parsed Text** character for character, except for differences the parser or typography introduces: any run of whitespace counts as one space, a line break right after a hyphen is ignored, and Unicode compatibility forms, curly quotes and dash variants count as their plain forms. Case and all other punctuation must match. **Evidence** may appear more than once.
+Said of an LLM quote that appears in the **Parsed Text** character for character, except for differences the parser or typography introduces: any run of whitespace counts as one space, a line break right after a hyphen is ignored, and Unicode compatibility forms, curly quotes and dash variants count as their plain forms. Case and all other punctuation must match.
 _Avoid_: Exact match, fuzzy match, found in text
 
 **Gap**:
@@ -81,7 +81,7 @@ A **Value** with no content and a **Gap Reason**. A **Gap** is never a guess.
 _Avoid_: Missing value, null, empty
 
 **Gap Reason**:
-Why a **Value** is a **Gap**: the **Field** was not found, its **Evidence** does not appear verbatim in the **Parsed Text**, or its content does not parse as the **Field Type**.
+A short text saying why a **Value** is a **Gap**, such as the **Field** not being in the document or the LLM's quote not being **Verbatim** in the **Parsed Text**.
 _Avoid_: Error, failure
 
 ### Review
