@@ -15,9 +15,28 @@ How to ask:
 - If an unplanned decision appears mid-implementation, stop and ask before writing code that depends on it.
 - Batch independent questions into one round.
 
+Frame every decision on two axes, and state both when asking:
+
+- **Door**: one-way (hard to reverse; data shape and anything persisted are the usual one-way doors, since migrating data is the worst cost at scale) or two-way (cheap to change later; most code is).
+- **Leverage** (impact over effort): high impact, low effort comes first; high impact, high effort depends on the effort; low impact, low effort is worth automating; low impact, high effort is not worth doing.
+
+A two-way door with low impact needs no discussion now: make the obvious call, note it, and bring it up later only if it starts to matter.
+
+Scale stance: build to work now, not for 10,000 documents. Avoid choices that 10,000 documents would force us to reverse, above all in the data model. Once the system works, automated tests and benchmarks decide which scale work is worth doing.
+
 Not decisions: mechanical consequences of an already-made decision (file names inside an agreed layout, formatter output, wiring that follows an agreed contract). When unsure, ask.
 
 Record every decision as an ADR in `docs/adr/`. The README's "open decisions" section is built from them.
+
+## Coding standards
+
+### React
+
+- All data fetching goes through TanStack Query. `useEffect` is banned; use hooks, query/mutation utilities, or derived state.
+- Components are ordinary functions. A file may hold several; split a function when it gets too long or a part is reused, not to reach one component per file.
+- Markup reads like a wireframe: the top-level component is a short list of named components, each defined lower in the same file. No pages of inline markup.
+- Code reads like prose with progressive disclosure: small, explicitly named functions; the top of a file says what happens, the details sit below.
+- Follow the project-installed `vercel-react-best-practices` and `vercel-composition-patterns` skills (composition over configuration props).
 
 ## Agent skills
 
