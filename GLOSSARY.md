@@ -73,7 +73,7 @@ The exact passage of the **Version**'s **Parsed Text** that a **Found Value** wa
 _Avoid_: Quote, source, citation, snippet
 
 **Verbatim**:
-Said of an LLM quote that appears in the **Parsed Text** character for character, except for differences the parser or typography introduces: any run of whitespace counts as one space, a line break right after a hyphen is ignored, and Unicode compatibility forms, curly quotes and dash variants count as their plain forms. Case and all other punctuation must match.
+Said of an LLM quote that appears in the **Parsed Text** character for character, except for differences the parser or typography introduces: any run of whitespace counts as one space, a line break right after a hyphen is ignored, and Unicode compatibility forms, curly quotes and dash variants count as their plain forms. Case and all other punctuation must match. An empty quote is never **Verbatim**.
 _Avoid_: Exact match, fuzzy match, found in text
 
 **Gap**:
