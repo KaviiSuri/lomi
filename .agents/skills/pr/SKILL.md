@@ -16,6 +16,24 @@ Use this template for writing the PR body:
 
 <diagram, diff-sketch, or tree>
 
+## Vocabulary & Abstraction Report
+
+**Trend signal:** Domain vocabulary `+<added> / ~<renamed> / -<retired>` · Technical vocabulary `+<added>` · Modules/interfaces `+<added>`
+
+Numbers are review signals, not quality targets.
+
+### Vocabulary delta
+
+| Name | Change | Kind | Meaning and owner | Why this name is needed |
+| --- | --- | --- | --- | --- |
+| `<exact name>` | `<added / renamed / retired>` | `<domain / technical>` | `<meaning; owning context>` | `<why existing vocabulary was insufficient>` |
+
+### Module and interface delta
+
+| Module | External interface callers learn | Implementation hidden | Why this seam earns existence | Lifetime |
+| --- | --- | --- | --- | --- |
+| `<exact path/name>` | `<methods, states, ordering/error facts>` | `<invariants and complexity kept private>` | `<deletion test: where complexity would spread without it>` | `<permanent / transitional TODO(#issue)>` |
+
 ## Evidence
 
 - **Before:** <screenshot/output/failing test run>
@@ -154,6 +172,16 @@ function expandSkill(command: string): string {
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the user's current question or the options to resolve the current discussion point.
 
 You may use one of these, you may use several, it is unlikely you will use all of them. Use your judgement and don't overwhelm the user.
+
+### Vocabulary & Abstraction Report
+
+Treat vocabulary and abstraction growth like a coverage report: visible on every PR and useful across PRs, but never a metric to maximize or minimize. A new name is valuable when it compresses a real distinction; removal is valuable when two names describe one concept.
+
+Account for every added, renamed, or retired business-domain noun and meaningful technical concept. State its exact meaning, owner, and why existing vocabulary was insufficient. The trend line helps reviewers notice drift, duplicate generations, and sudden conceptual expansion.
+
+Separately account for every new module and public interface. Group files only when they form one cohesive module with one responsibility. Show the complete external interface callers must learn, the implementation and invariants hidden behind it, and the deletion test: where that complexity would spread if the module vanished. State whether it is permanent or transitional. A folder, file split, route-shaped adapter, or renamed pass-through does not earn a module row by itself.
+
+Write `None` when a table has no entries. Counts are signals only: no threshold passes review, and no count determines quality. Do not invent glossary entries to justify code; simplify abstractions that cannot earn a clear row.
 
 ### Evidence
 
