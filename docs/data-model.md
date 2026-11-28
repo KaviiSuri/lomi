@@ -24,7 +24,8 @@ The Postgres schema, settled in [#15](https://github.com/KaviiSuri/lomi/issues/1
 | PDF bytes | A `FileStorage` port with a local-disk adapter on a docker volume that the api and the worker both mount. The key is `versions/<versionId>.pdf`. Version stores `fileKey`, `filename`, `sizeBytes` and `sha256`. | Two-way |
 | Parsed Text | A 1:1 `ParsedText` table: one string with pages joined by `"\n\n"`, plus `pages` jsonb holding the pdf.js items with their start offsets, and the parser and its version. The worker writes it once per Version, and later Extractions reuse it. | One-way (format) |
 | Extraction transcript | A 1:1 `ExtractionTranscript` table holding the full request and the raw provider response, kept out of list queries. | Two-way |
-| Extraction error | `errorCode` (stable text, with the code list owned by #16 and #18) plus `errorMessage`. | Two-way |
+| Extraction error | `errorCode` (stable text, listed in [extraction-coordination.md](extraction-coordination.md); #16 may refine the `llm_*` codes) plus `errorMessage`. | Two-way |
+| Retry chain | `retryCount`: automatic Retries before this Extraction in its chain, 0 for an upload or a manual Retry. The cap of three Extractions in a row lives here, so it survives a Redis flush (#18, ADR 0004). | One-way |
 | Current Version, Latest Extraction, Current Extraction | Derived from `number` and `sequence`, with no stored pointers. | Two-way |
 | One Extraction in flight per Version | A partial unique on `versionId` where status is `queued` or `extracting`. | One-way |
 | No duplicate Values | `@@unique([extractionId, fieldKey])`. | One-way |
@@ -119,6 +120,7 @@ model Extraction {
   provider     String
   model        String
   promptVersion String
+  retryCount   Int                    @default(0)
   errorCode    String?
   errorMessage String?
   inputTokens  Int?
@@ -197,7 +199,7 @@ model Review {
 
 ## Handed on
 
-- **#18:** the `errorCode` list for recovery failures (for example `worker_lost`). The partial unique is the database-level guard against a duplicate in-flight Extraction.
+- **#18:** settled in [extraction-coordination.md](extraction-coordination.md) and ADR 0004: the `errorCode` list, `retryCount`, and the partial unique as the guard against a duplicate in-flight Extraction.
 - **#16:** the `errorCode` list for LLM and parse failures, what goes into `request` and `response`, and `promptVersion`.
 - **#19:** the carry-over rule. It compares parsed content and Evidence, and it writes the copied Review rows described in ADR 0002.
 - **#20:** if #20 chooses to supersede an in-flight Extraction, `ExtractionStatus` gains `superseded`. That's a cheap migration with no other schema change.
