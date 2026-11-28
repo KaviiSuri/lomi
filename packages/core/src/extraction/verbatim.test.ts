@@ -6,7 +6,7 @@ describe("matchVerbatim", () => {
     const text = "Invoice Number: INV-2025-0847\nIssue Date: 2025-09-14"
     expect(matchVerbatim(text, "INV-2025-0847")).toEqual({
       passage: "INV-2025-0847",
-      occurrences: [{ start: 16, end: 29 }],
+      spans: [[16, 29]],
     })
   })
 
@@ -58,9 +58,9 @@ describe("matchVerbatim", () => {
 
   test("records every occurrence of a repeated quote", () => {
     const text = "Issue Date: 2025-09-14\nsupersedes the version issued on 2025-09-14."
-    expect(matchVerbatim(text, "2025-09-14")?.occurrences).toEqual([
-      { start: 12, end: 22 },
-      { start: 56, end: 66 },
+    expect(matchVerbatim(text, "2025-09-14")?.spans).toEqual([
+      [12, 22],
+      [56, 66],
     ])
   })
 })

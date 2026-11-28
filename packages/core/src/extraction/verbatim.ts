@@ -34,14 +34,14 @@ const WHITESPACE = /^\s+$/u
 const LINE_BREAK = /[\n\r\u2028\u2029]/u
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" })
 
-/** `[start, end)` offsets into the Parsed Text. */
-export type Occurrence = { start: number; end: number }
+/** `[start, end)` UTF-16 offsets into the Parsed Text (ADR 0003). */
+export type Span = [start: number, end: number]
 
 export type VerbatimMatch = {
   /** The passage cut from the Parsed Text at the first occurrence. */
   passage: string
-  /** Every place the quote occurs, in text order. */
-  occurrences: Occurrence[]
+  /** Where the quote occurs, one span per occurrence, in text order. */
+  spans: Span[]
 }
 
 /**
@@ -53,17 +53,14 @@ export function matchVerbatim(text: string, quote: string): VerbatimMatch | unde
   if (!needle.trim()) return undefined
 
   const haystack = normalize(text)
-  const occurrences: Occurrence[] = []
+  const spans: Span[] = []
   for (let at = haystack.chars.indexOf(needle); at !== -1; at = haystack.chars.indexOf(needle, at + 1)) {
-    occurrences.push({
-      start: haystack.start[at] as number,
-      end: haystack.end[at + needle.length - 1] as number,
-    })
+    spans.push([haystack.start[at] as number, haystack.end[at + needle.length - 1] as number])
   }
 
-  const first = occurrences[0]
+  const first = spans[0]
   if (!first) return undefined
-  return { passage: text.slice(first.start, first.end), occurrences }
+  return { passage: text.slice(...first), spans }
 }
 
 // The normalised string, with the source `[start, end)` of every normalised UTF-16 unit.
