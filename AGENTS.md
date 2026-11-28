@@ -26,7 +26,7 @@ Scale stance: build to work now, not for 10,000 documents. Avoid choices that 10
 
 Not decisions: mechanical consequences of an already-made decision (file names inside an agreed layout, formatter output, wiring that follows an agreed contract). When unsure, ask.
 
-Record every decision as an ADR in `docs/adr/`. The README's "open decisions" section is built from them.
+Record a decision as an ADR in `docs/adr/` only when it is hard to reverse, surprising without context, and the result of a real trade-off (the `domain-modeling` rule). Every other decision is recorded on its wayfinder ticket. The README's "open decisions" section is built from both.
 
 ## Coding standards
 
