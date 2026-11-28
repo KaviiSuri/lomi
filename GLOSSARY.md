@@ -46,6 +46,18 @@ _Avoid_: Schema, template, expected fields
 One run of the LLM over a **Version**'s **Parsed Text**, kept with its full LLM conversation and its outcome. A retry is a new **Extraction**, so a **Version** can have several.
 _Avoid_: Attempt, job, run
 
+**Extraction Status**:
+Where an **Extraction** is: queued, extracting, extracted or failed. A **Version** has at most one **Extraction** queued or extracting at a time.
+_Avoid_: Job state, document status
+
+**Latest Extraction**:
+The most recently started **Extraction** of a **Version**. Its **Extraction Status** is the status shown for the **Version** and its **Document**.
+_Avoid_: Last run
+
+**Current Extraction**:
+The most recent extracted **Extraction** of a **Version**. Its **Values** are the ones shown and reviewed, even when a later **Extraction** has failed.
+_Avoid_: Active extraction, latest values
+
 ### Values
 
 **Value**:
@@ -97,3 +109,15 @@ _Avoid_: Final value, current value, resolved value
 **Review Status**:
 Whether a **Value** is pending (no **Review** in effect), approved, or corrected, taken from the **Review** in effect.
 _Avoid_: State, review state
+
+**Carried Over**:
+Said of a **Value** whose **Review** in effect was made on the **Previous Value**, kept because the **Evidence** and the extracted content are unchanged. Separate from **Review Status**: a carried-over **Value** is still approved or corrected, and a pending **Value** is never carried over.
+_Avoid_: Inherited, copied, migrated
+
+**Previous Value**:
+The **Value** for the same **Field** in the **Current Extraction** that came before, from an earlier **Extraction** of the same **Version** or from the previous **Version**. A changed **Value** is shown beside it and its **Review History**.
+_Avoid_: Old value, prior value
+
+**Review Progress**:
+How a **Current Extraction**'s **Values** split into pending, approved, corrected and carried over. The four counts add up to the number of **Values**; approved and corrected count only **Values** that are not **Carried Over**.
+_Avoid_: Completion, review stats
