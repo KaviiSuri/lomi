@@ -24,7 +24,7 @@ button:disabled{opacity:.4;cursor:default}
 .logo i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--peS),var(--coS));display:inline-block}
 .nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px;cursor:pointer}.nav .sp{flex:1}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.who b{width:28px;height:28px;border-radius:50%;background:var(--co);color:var(--coT);display:grid;place-items:center;font-size:12px}
-main{max-width:1320px;margin:0 auto;padding:28px 32px 120px}
+main{max-width:1320px;margin:0 auto;padding:20px 32px 120px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top .sp{flex:1}.crumb{color:var(--mut)}
 h2{font:700 22px Figtree;margin:0;letter-spacing:-.02em}
 .sub{color:var(--mut);font-size:13.5px;margin-top:4px;display:flex;gap:6px;align-items:center}
@@ -50,8 +50,14 @@ h2{font:700 22px Figtree;margin:0;letter-spacing:-.02em}
 .vl .lb{font-size:12.5px;color:var(--mut)}.vl .v{font:600 15px "JetBrains Mono",monospace;overflow-wrap:anywhere}
 .vl .was{font-size:12.5px;color:var(--mut);grid-column:1/-1}.vl .chip{grid-row:1/span 2;grid-column:2;align-self:center}
 .sel .vl .r{opacity:.4}.sel .vl .r.on{opacity:1;background:var(--hover);box-shadow:inset 3px 0 var(--ink)}
-.banner{border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:14px;display:flex;gap:12px;align-items:center}
+.strip{position:sticky;top:56px;z-index:4}
+.banner{padding:10px 32px;font-size:13.5px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--rule)}
 .banner.fail{background:var(--ga);color:var(--gaT)}.banner.run{background:var(--run);color:var(--runT)}.banner .sp{flex:1}
+.banner button{padding:5px 12px}
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px;min-height:36px}.hdr .sp{flex:1}
+.hdr h2{font-size:18px}.hdr .crumb{color:var(--mut);font-size:14px}.hdr .meta{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center;margin-left:6px}
+.seg{display:inline-flex;background:var(--rule);border-radius:10px;padding:3px;gap:2px}.seg button{box-shadow:none;background:none;padding:4px 10px}.seg button.pri{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.vh{padding:14px 18px 12px;border-bottom:1px solid var(--rule)}.vh .pr{margin-top:6px}
 .empty{padding:40px 24px;color:var(--mut);text-align:center;line-height:1.6}
 .dw{position:relative}
 .doc{background:var(--paper);border-radius:3px;padding:56px 60px;font:13px/1.85 "Courier Prime",monospace;white-space:pre;overflow-x:auto;box-shadow:0 24px 50px -28px rgba(40,30,90,.45),0 0 0 1px var(--rule);color:var(--ink);max-width:820px;min-height:900px}
@@ -68,7 +74,10 @@ mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(-
 .note textarea{font:13px Figtree;height:60px;resize:none}
 .kbd{font:11px "JetBrains Mono";opacity:.6;margin-left:6px;border:1px solid currentColor;border-radius:4px;padding:0 4px}
 .hist{margin:6px 0 0;padding-left:16px;color:var(--mut);font-size:12px}
-.toast{background:var(--ap);color:var(--apT);border-radius:12px;padding:10px 16px;margin-bottom:14px;font-size:14px}.toast.bad{background:var(--ga);color:var(--gaT)}
+#toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
+.toast{background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 16px;font-size:13.5px;max-width:380px;box-shadow:0 16px 36px -14px rgba(20,15,50,.55);display:flex;gap:10px;align-items:flex-start;animation:tin .18s ease-out}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--apS);margin-top:6px;flex:none}.toast.bad i{background:#ff6b8a}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
 /* prototype controls: floating, clearly not part of the app */
 .sim{position:fixed;left:20px;bottom:20px;width:440px;max-height:78vh;overflow:auto;background:#111018;color:#e9e8f0;border-radius:16px;padding:16px 18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);z-index:50;font-size:13px}
 .sim.min{width:auto;max-height:none}.sim.min>*:not(.simhd){display:none}
@@ -86,7 +95,9 @@ mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(-
 
 <header class="nav"><div class="logo"><i></i>lomi</div><a data-nav="list">Documents</a><div class="sp"></div>
 <button class="link" data-dark id="darkbtn">Dark mode</button><div class="who"><b>K</b>Kavii</div></header>
+<div class="strip" id="strip"></div>
 <main id="app"></main>
+<div id="toasts"></div>
 
 <div class="sim min" id="sim">
   <div class="simhd"><h3>PROTOTYPE CONTROLS · #25</h3><button data-min>Show</button></div>
@@ -342,6 +353,9 @@ function seedReviewed(){
   return s;
 }
 function seedInvoiceBusy(){ let s={docs:[],policy:'reject',noValues:'none'}; s=R(s,up('invoice')); s=R(s,{type:'start',doc:'doc-invoice-001'}); return s; }
+let STRIP='';
+function toast(text,bad){ const el=document.createElement('div'); el.className='toast'+(bad?' bad':''); el.innerHTML=`<i></i><div>${text}</div>`;
+  document.getElementById('toasts').appendChild(el); setTimeout(()=>el.remove(), bad?6000:3500); }
 let S = seed(), UI = {screen:'list', doc:null, version:null, sel:null, editing:false, toast:null, dark:false}, LAST=null;
 const dispatch = a => { LAST=a; S = Lomi.reduce(S,a); render(); };
 
@@ -393,17 +407,17 @@ function detailView(){
   let groups='', last=-1;
   const GN=['Needs review','Done'];
   for(const x of vals){ const g=GROUP(ORDER(S,x)); if(g!==last){ groups+=`<div class="g">${GN[g]}</div>`; last=g; } groups+=valueRow(d,x); }
-  const list = ce ? `<div class="card vl" style="${readOnly&&shownV!==v?'opacity:.6':''}">${groups}</div>` : `<div class="card"><div class="empty">${le.status==='failed'?'No values: the extraction stopped before producing any.':'Values appear here when extraction finishes.'}${d.versions.length>1&&isCur?`<br><button class="link" data-ver="${v.n-1}">See v${v.n-1}'s values</button>`:''}</div></div>`;
-  const vsw = d.versions.length>1 ? d.versions.map(x=>`<button class="${x===v?'pri':''}" data-ver="${x.n}">v${x.n}</button>`).join(' ') : '';
+  const vhead = ce ? `<div class="vh">${progBar(p)}<div class="pr">${shownV!==v?`v${shownV.n}: `:''}${progText(p)}</div></div>` : '';
+  const list = ce ? `<div class="card vl" style="${readOnly&&shownV!==v?'opacity:.6':''}">${vhead}${groups}</div>` : `<div class="card"><div class="empty">${le.status==='failed'?'No values: the extraction stopped before producing any.':'Values appear here when extraction finishes.'}${d.versions.length>1&&isCur?`<br><button class="link" data-ver="${v.n-1}">See v${v.n-1}'s values</button>`:''}</div></div>`;
+  const vsw = d.versions.length>1 ? `<span class="seg">${d.versions.map(x=>`<button class="${x===v?'pri':''}" data-ver="${x.n}">v${x.n}</button>`).join('')}</span>` : '';
   const inflight = le.status==='queued'||le.status==='extracting';
   const acts = isCur ? `<button data-upload="${d.id}" ${NEXTV[d.id]&&!d.versions.some(x=>x.fixture===NEXTV[d.id])?'':'disabled title="No fake next version for this document"'}>Upload new version</button>
     <button data-reextract="${d.id}" ${le.status==='extracted'?'':'disabled'} title="Run extraction again on this version">Re-extract</button>` : '';
-  return `<div class="top"><button class="link" data-nav="list">Documents</button><span class="crumb">/</span></div>
-  <div class="top"><div><h2>${esc(d.title)}</h2><div class="sub">${Lomi.TYPE[d.type]} · v${v.n}${isCur?'':' (older version, read-only)'} · <span class="chip ${STAT[le.status][0]}">${STAT[le.status][1]}</span></div></div><div class="sp"></div>${vsw}</div>
-  ${acts?`<div class="top" style="margin-top:-4px">${acts}</div>`:''}
-  ${UI.toast?`<div class="toast ${UI.toastBad?'bad':''}">${UI.toast}</div>`:''}${banner}
-  ${ce?`<div style="margin-bottom:10px">${progBar(p)}<div class="pr" style="margin-top:4px">${shownV!==v?`v${shownV.n}: `:''}${progText(p)}</div></div>`:''}
-  <div class="dt ${UI.sel?'sel':''}">${list}<div class="dw"><div class="pg"><span>Page 1 of 1${shownV!==v?` · v${shownV.n}'s PDF`:''}</span></div><div class="doc ${ce?'':'wait'}">${docText(shownV,ce)}</div>${note(d,v,!readOnly)}</div></div>`;
+  STRIP = banner;
+  return `<div class="hdr"><button class="link crumb" data-nav="list">Documents</button><span class="crumb">/</span><h2>${esc(d.title)}</h2>
+    <span class="meta">${Lomi.TYPE[d.type]} · v${v.n}${isCur?'':' (read-only)'} <span class="chip ${STAT[le.status][0]}">${STAT[le.status][1]}</span></span>
+    <div class="sp"></div>${vsw}${acts}</div>
+  <div class="dt ${UI.sel?'sel':''}">${list}<div class="dw"><div class="doc ${ce?'':'wait'}">${docText(shownV,ce)}</div>${note(d,v,!readOnly)}</div></div>`;
 }
 function wasLine(x){
   if(!x.prevId || x.carriedFrom) return '';
@@ -455,7 +469,7 @@ const app = document.getElementById('app');
 window.protoContext = () => ({ screen: UI.screen, document: UI.doc, version: UI.version, selectedValue: UI.sel && Lomi.valueById(S,UI.sel)?.x.field, scenario: SCEN[tab]?.name, stepsDone: stepAt, policy: S.policy, noValues: S.noValues, dark: UI.dark });
 function render(){
   document.body.classList.toggle('dark',UI.dark); document.getElementById('darkbtn').textContent=(UI.dark?'Light':'Dark')+' mode';
-  app.innerHTML = UI.screen==='list'?listView():detailView();
+  STRIP=''; app.innerHTML = UI.screen==='list'?listView():detailView(); document.getElementById('strip').innerHTML=STRIP;
   // position the note under its passage
   const mk = app.querySelector('mark.on'), n = app.querySelector('#note');
   if(mk && n){ const dw=app.querySelector('.dw').getBoundingClientRect(), m=mk.getBoundingClientRect();
@@ -473,12 +487,12 @@ function uploadNext(docId){
   const d=Lomi.doc(S,docId), before=d.versions.length; const fx=NEXTV[docId];
   S=R(S,{type:'upload',doc:docId,fixture:fx}); LAST={type:'upload',doc:docId,version:before+1};
   UI.screen='detail'; UI.doc=docId; UI.version=null; UI.sel=null; UI.editing=false;
-  if(S.notice){ UI.toast=S.notice.text; UI.toastBad=true; S={...S,notice:null}; } else { UI.toast=`v${before+1} uploaded.`; UI.toastBad=false; }
+  if(S.notice){ toast(S.notice.text,true); S={...S,notice:null}; } else toast(`v${before+1} uploaded. Extraction is queued.`);
   render();
 }
 function afterReview(){ UI.toastBad=false;
   UI.editing=false; const nx=nextPending(UI.sel); UI.sel=nx;
-  UI.toast = nx ? null : 'All values on this version are reviewed.';
+  if(!nx) toast('All values on this version are reviewed.');
 }
 app.addEventListener('click',e=>{
   const t=e.target.closest('[data-open],[data-nav],[data-sel],[data-act],[data-retry],[data-ver],[data-dark],[data-upload],[data-reextract]'); if(!t) return;
@@ -496,6 +510,7 @@ app.addEventListener('click',e=>{
   if(act==='cancel'){ UI.editing=false; render(); }
   if(act==='save'){ const c=app.querySelector('#cv').value.trim(), n=app.querySelector('#cn').value.trim(); if(!c) return; dispatch({type:'review',value:UI.sel,kind:'correct',content:c,note:n}); afterReview(); render(); }
 });
+document.getElementById('strip').addEventListener('click',e=>{ const t=e.target.closest('[data-retry]'); if(t) dispatch({type:'retry',doc:t.dataset.retry}); });
 document.querySelector('.nav').addEventListener('click',e=>{
   if(e.target.closest('[data-dark]')){ UI.dark=!UI.dark; return render(); }
   if(e.target.closest('[data-nav]')){ UI={...UI,screen:'list',sel:null,editing:false,toast:null}; render(); }
