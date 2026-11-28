@@ -49,7 +49,3 @@ Handed to [#25](https://github.com/KaviiSuri/lomi/issues/25), which owns screens
 - The selected value's highlight is drawn on top.
 - With nothing selected, the more urgent state wins: pending, then corrected, then approved.
 - Clicking an overlap selects the shortest quote under the cursor.
-
-## Mock
-
-[`review-screen-mock.html`](./review-screen-mock.html) shows the layout, palette and selection behaviour on the revised invoice. Open it in a browser.
