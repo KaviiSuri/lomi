@@ -12,6 +12,7 @@ The Postgres schema, settled in [#15](https://github.com/KaviiSuri/lomi/issues/1
 
 | Decision | Choice | Door |
 |---|---|---|
+| Client reference | `Document.externalRef`, nullable and unique. The seed sets it from the manifest and skips refs that already exist, and API routes accept it in place of the id (#21). | One-way (small) |
 | Primary keys | UUIDv7. Version has a `number` per Document, and Extraction has a `sequence` per Version. | One-way |
 | Document Type and Field Set | Document Type is a Prisma enum, and the Field Set is a code constant from `expected-fields.json`. Each Value stores `fieldKey` and `fieldType`. | Two-way |
 | Value's tagged union | One `Value` table with `kind` (`found` or `gap`). Zod parses each row into a discriminated union. | One-way |
@@ -61,6 +62,7 @@ enum ExtractionStatus {
   extracting
   extracted
   failed
+  superseded
 }
 
 enum ValueKind {
@@ -76,6 +78,8 @@ enum ReviewKind {
 model Document {
   id           String       @id @default(uuid(7)) @db.Uuid
   title        String
+  /// The client's own id for the Document, such as the fixture manifest's `doc-invoice-001` (#21).
+  externalRef  String?      @unique
   documentType DocumentType
   createdAt    DateTime     @default(now()) @db.Timestamptz
   versions     Version[]
@@ -202,5 +206,5 @@ model Review {
 - **#18:** settled in [extraction-coordination.md](extraction-coordination.md) and ADR 0004: the `errorCode` list, `retryCount`, and the partial unique as the guard against a duplicate in-flight Extraction.
 - **#16:** the `errorCode` list for LLM and parse failures, what goes into `request` and `response`, and `promptVersion`.
 - **#19:** the carry-over rule. It compares parsed content and Evidence, and it writes the copied Review rows described in ADR 0002.
-- **#20:** if #20 chooses to supersede an in-flight Extraction, `ExtractionStatus` gains `superseded`. That's a cheap migration with no other schema change.
+- **#20:** settled in ADR 0007. A new Version supersedes an earlier Version's in-flight Extraction, so `ExtractionStatus` gains `superseded`. No other schema change.
 - **#11:** where the schema and the `FileStorage` port live, and which Prisma version to pin.
