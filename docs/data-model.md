@@ -12,6 +12,7 @@ The Postgres schema, settled in [#15](https://github.com/KaviiSuri/lomi/issues/1
 
 | Decision | Choice | Door |
 |---|---|---|
+| Client reference | `Document.externalRef`, nullable and unique. The seed sets it from the manifest and skips refs that already exist, and API routes accept it in place of the id (#21). | One-way (small) |
 | Primary keys | UUIDv7. Version has a `number` per Document, and Extraction has a `sequence` per Version. | One-way |
 | Document Type and Field Set | Document Type is a Prisma enum, and the Field Set is a code constant from `expected-fields.json`. Each Value stores `fieldKey` and `fieldType`. | Two-way |
 | Value's tagged union | One `Value` table with `kind` (`found` or `gap`). Zod parses each row into a discriminated union. | One-way |
@@ -77,6 +78,8 @@ enum ReviewKind {
 model Document {
   id           String       @id @default(uuid(7)) @db.Uuid
   title        String
+  /// The client's own id for the Document, such as the fixture manifest's `doc-invoice-001` (#21).
+  externalRef  String?      @unique
   documentType DocumentType
   createdAt    DateTime     @default(now()) @db.Timestamptz
   versions     Version[]
