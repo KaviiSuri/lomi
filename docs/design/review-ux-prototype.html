@@ -23,6 +23,10 @@ button:disabled{opacity:.4;cursor:default}
 .logo{font:700 18px Figtree;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
 .logo i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--peS),var(--coS));display:inline-block}
 .nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px;cursor:pointer}.nav .sp{flex:1}
+.auth{max-width:380px;margin:9vh auto 0;padding:32px;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--rule),0 24px 50px -30px rgba(40,30,90,.45)}
+.auth h2{margin-bottom:4px}.auth label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:14px 0 4px}
+.auth input{width:100%;font:14px Figtree;padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--desk);color:var(--ink)}
+.auth .go{width:100%;margin-top:20px;padding:10px}.auth .alt{margin-top:16px;font-size:13px;color:var(--mut);text-align:center}.auth .hint{font-size:12px;color:var(--mut);margin-top:10px}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.who b{width:28px;height:28px;border-radius:50%;background:var(--co);color:var(--coT);display:grid;place-items:center;font-size:12px}
 main{max-width:1320px;margin:0 auto;padding:20px 32px 120px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top .sp{flex:1}.crumb{color:var(--mut)}
@@ -93,8 +97,8 @@ mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(-
 .pol{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.pol span{width:100%;color:#a7a5b8}
 </style></head><body>
 
-<header class="nav"><div class="logo"><i></i>lomi</div><a data-nav="list">Documents</a><div class="sp"></div>
-<button class="link" data-dark id="darkbtn">Dark mode</button><div class="who"><b>K</b>Kavii</div></header>
+<header class="nav"><div class="logo"><i></i>lomi</div><a data-nav="list" id="navdocs">Documents</a><div class="sp"></div>
+<button class="link" data-dark id="darkbtn">Dark mode</button><div class="who" id="who"></div></header>
 <div class="strip" id="strip"></div>
 <main id="app"></main>
 <div id="toasts"></div>
@@ -208,7 +212,7 @@ const Lomi = (() => {
       case 'retry': case 'reextract': { // both start a new Extraction of the same Version; never two in flight
         const v=currentVersionOf(D,a); const e=latestExtraction(v);
         if(e.status==='failed' || (a.type==='reextract' && e.status==='extracted')) v.extractions.push({id:id('e'),status:'queued',at:now,values:null}); return s; }
-      case 'review': { const f=valueById(s,a.value); f.x.reviews.push({kind:a.kind,content:a.content??null,note:a.note||'',by:'Kavii',at:now,onVersion:f.v.n}); return s; }
+      case 'review': { const f=valueById(s,a.value); f.x.reviews.push({kind:a.kind,content:a.content??null,note:a.note||'',by:a.by||'Kavii',at:now,onVersion:f.v.n}); return s; }
     }
     return s;
   }
@@ -356,7 +360,7 @@ function seedInvoiceBusy(){ let s={docs:[],policy:'reject',noValues:'none'}; s=R
 let STRIP='';
 function toast(text,bad){ const el=document.createElement('div'); el.className='toast'+(bad?' bad':''); el.innerHTML=`<i></i><div>${text}</div>`;
   document.getElementById('toasts').appendChild(el); setTimeout(()=>el.remove(), bad?6000:3500); }
-let S = seed(), UI = {screen:'list', doc:null, version:null, sel:null, editing:false, toast:null, dark:false}, LAST=null;
+let S = seed(), UI = {screen:'list', doc:null, version:null, sel:null, editing:false, toast:null, dark:false, user:null, auth:'signin'}, LAST=null;
 const dispatch = a => { LAST=a; S = Lomi.reduce(S,a); render(); };
 
 const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -469,7 +473,9 @@ const app = document.getElementById('app');
 window.protoContext = () => ({ screen: UI.screen, document: UI.doc, version: UI.version, selectedValue: UI.sel && Lomi.valueById(S,UI.sel)?.x.field, scenario: SCEN[tab]?.name, stepsDone: stepAt, policy: S.policy, noValues: S.noValues, dark: UI.dark });
 function render(){
   document.body.classList.toggle('dark',UI.dark); document.getElementById('darkbtn').textContent=(UI.dark?'Light':'Dark')+' mode';
-  STRIP=''; app.innerHTML = UI.screen==='list'?listView():detailView(); document.getElementById('strip').innerHTML=STRIP;
+  STRIP=''; app.innerHTML = !UI.user ? authView() : UI.screen==='list'?listView():detailView(); document.getElementById('strip').innerHTML=STRIP;
+  document.getElementById('navdocs').style.display = UI.user?'':'none';
+  document.getElementById('who').innerHTML = UI.user ? `<b>${esc(UI.user[0])}</b>${esc(UI.user)} <button class="link" data-signout style="margin-left:8px">Sign out</button>` : '';
   // position the note under its passage
   const mk = app.querySelector('mark.on'), n = app.querySelector('#note');
   if(mk && n){ const dw=app.querySelector('.dw').getBoundingClientRect(), m=mk.getBoundingClientRect();
@@ -478,6 +484,18 @@ function render(){
   if(UI.editing){ const i=app.querySelector('#cv'); i&&i.focus(); }
   renderSim();
 }
+// Decided in #25 round 3: nothing works signed out except signing in and creating an account.
+function authView(){
+  const up = UI.auth==='signup';
+  return `<form class="auth" id="authform"><h2>${up?'Create an account':'Sign in to lomi'}</h2><div class="sub">${up?'Reviewers need an account to see documents.':'Review extracted values against their source.'}</div>
+    ${up?'<label>Name</label><input id="an" required placeholder="Your name">':''}
+    <label>Email</label><input id="ae" type="email" required value="${up?'':'demo@lomi.dev'}">
+    <label>Password</label><input id="ap" type="password" required value="${up?'':'demo-password'}">
+    <button class="pri go" type="submit">${up?'Create account':'Sign in'}</button>
+    ${up?'':'<div class="hint">Seeded demo account, prefilled.</div>'}
+    <div class="alt">${up?'Already have an account? <button class="link" type="button" data-auth="signin">Sign in</button>':'New here? <button class="link" type="button" data-auth="signup">Create an account</button>'}</div></form>`;
+}
+app.addEventListener('submit',e=>{ e.preventDefault(); const n=app.querySelector('#an'); UI.user = n ? n.value.trim() : 'Kavii'; UI.screen='list'; if(n) toast('Account created. You are signed in.'); render(); });
 function nextPending(fromId){
   const d=Lomi.doc(S,UI.doc), ce=Lomi.currentExtraction(Lomi.currentVersion(d)); if(!ce) return null;
   const vals=sortVals(d,ce.values);
@@ -495,6 +513,7 @@ function afterReview(){ UI.toastBad=false;
   if(!nx) toast('All values on this version are reviewed.');
 }
 app.addEventListener('click',e=>{
+  const au=e.target.closest('[data-auth]'); if(au){ UI.auth=au.dataset.auth; return render(); }
   const t=e.target.closest('[data-open],[data-nav],[data-sel],[data-act],[data-retry],[data-ver],[data-dark],[data-upload],[data-reextract]'); if(!t) return;
   if(t.dataset.retry){ e.stopPropagation(); dispatch({type:'retry',doc:t.dataset.retry}); return; }
   if(t.dataset.upload){ uploadNext(t.dataset.upload); return; }
@@ -505,14 +524,15 @@ app.addEventListener('click',e=>{
   if(t.hasAttribute('data-dark')){ UI.dark=!UI.dark; return render(); }
   if(t.dataset.sel){ UI.sel = UI.sel===t.dataset.sel?null:t.dataset.sel; UI.editing=false; UI.toast=null; return render(); }
   const act=t.dataset.act;
-  if(act==='approve'){ dispatch({type:'review',value:UI.sel,kind:'approve'}); afterReview(); render(); }
+  if(act==='approve'){ dispatch({type:'review',value:UI.sel,kind:'approve',by:UI.user}); afterReview(); render(); }
   if(act==='correct'){ UI.editing=true; render(); }
   if(act==='cancel'){ UI.editing=false; render(); }
-  if(act==='save'){ const c=app.querySelector('#cv').value.trim(), n=app.querySelector('#cn').value.trim(); if(!c) return; dispatch({type:'review',value:UI.sel,kind:'correct',content:c,note:n}); afterReview(); render(); }
+  if(act==='save'){ const c=app.querySelector('#cv').value.trim(), n=app.querySelector('#cn').value.trim(); if(!c) return; dispatch({type:'review',value:UI.sel,kind:'correct',content:c,note:n,by:UI.user}); afterReview(); render(); }
 });
 document.getElementById('strip').addEventListener('click',e=>{ const t=e.target.closest('[data-retry]'); if(t) dispatch({type:'retry',doc:t.dataset.retry}); });
 document.querySelector('.nav').addEventListener('click',e=>{
   if(e.target.closest('[data-dark]')){ UI.dark=!UI.dark; return render(); }
+  if(e.target.closest('[data-signout]')){ UI={...UI,user:null,auth:'signin',screen:'list',sel:null}; return render(); }
   if(e.target.closest('[data-nav]')){ UI={...UI,screen:'list',sel:null,editing:false,toast:null}; render(); }
 });
 document.querySelector('[data-min]').addEventListener('click',e=>{ const m=document.getElementById('sim').classList.toggle('min'); e.target.textContent=m?'Show':'Hide'; });
