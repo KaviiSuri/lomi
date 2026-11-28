@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pipeline:
+    name: lint, build, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Tests start Postgres and Redis with Testcontainers on the runner's Docker.
+      - run: pnpm turbo lint build test
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  compose:
+    name: docker compose up
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - run: curl --fail --silent --show-error http://localhost:3001/health
+      - run: curl --fail --silent --show-error --output /dev/null http://localhost:3000/
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes
