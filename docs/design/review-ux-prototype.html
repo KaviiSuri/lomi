@@ -70,7 +70,7 @@ mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(-
 .hist{margin:6px 0 0;padding-left:16px;color:var(--mut);font-size:12px}
 .toast{background:var(--ap);color:var(--apT);border-radius:12px;padding:10px 16px;margin-bottom:14px;font-size:14px}.toast.bad{background:var(--ga);color:var(--gaT)}
 /* prototype controls: floating, clearly not part of the app */
-.sim{position:fixed;right:20px;bottom:20px;width:440px;max-height:78vh;overflow:auto;background:#111018;color:#e9e8f0;border-radius:16px;padding:16px 18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);z-index:50;font-size:13px}
+.sim{position:fixed;left:20px;bottom:20px;width:440px;max-height:78vh;overflow:auto;background:#111018;color:#e9e8f0;border-radius:16px;padding:16px 18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);z-index:50;font-size:13px}
 .sim.min{width:auto;max-height:none}.sim.min>*:not(.simhd){display:none}
 .simhd{display:flex;align-items:center;gap:8px}.simhd h3{margin:0;font:700 13px Figtree;flex:1;letter-spacing:.02em}.simhd button{background:#26242f;color:#e9e8f0;box-shadow:none;padding:4px 10px;font-size:12px}
 .sim p{margin:6px 0 10px;color:#a7a5b8;line-height:1.5}
@@ -452,6 +452,7 @@ function note(d,v,isCur){
 
 // ---------- render + events
 const app = document.getElementById('app');
+window.protoContext = () => ({ screen: UI.screen, document: UI.doc, version: UI.version, selectedValue: UI.sel && Lomi.valueById(S,UI.sel)?.x.field, scenario: SCEN[tab]?.name, stepsDone: stepAt, policy: S.policy, noValues: S.noValues, dark: UI.dark });
 function render(){
   document.body.classList.toggle('dark',UI.dark); document.getElementById('darkbtn').textContent=(UI.dark?'Light':'Dark')+' mode';
   app.innerHTML = UI.screen==='list'?listView():detailView();
@@ -501,7 +502,8 @@ document.querySelector('.nav').addEventListener('click',e=>{
 });
 document.querySelector('[data-min]').addEventListener('click',e=>{ const m=document.getElementById('sim').classList.toggle('min'); e.target.textContent=m?'Show':'Hide'; });
 document.addEventListener('keydown',e=>{
-  if(UI.screen!=='detail'||!UI.sel||e.target.matches('input,textarea')) return;
+  const tgt=e.composedPath()[0]; // annotation tool lives in a shadow root
+  if(UI.screen!=='detail'||!UI.sel||(tgt&&tgt.matches&&tgt.matches('input,textarea,[contenteditable]'))||e.metaKey||e.ctrlKey) return;
   if(e.key==='a') app.querySelector('[data-act="approve"]')?.click();
   if(e.key==='c'){ e.preventDefault(); app.querySelector('[data-act="correct"]')?.click(); }
 });
@@ -558,4 +560,20 @@ document.querySelector('.sim').addEventListener('click',e=>{
   if(t.dataset.free){ const a={type:t.dataset.free,doc:t.dataset.d,version:+t.dataset.ver}; if(a.type==='fail') a.reason='The model provider timed out after 3 attempts.'; dispatch(a); if(UI.screen==='detail'&&!UI.sel) {UI.sel=nextPending(); render();} }
 });
 render();
+</script>
+<!-- Annotation tool: Agentation (agentation.com), loaded with React from esm.sh just for this prototype.
+     Send posts to the local prototype server (review-ux-prototype.serve.mjs), which writes to a file the agent reads. -->
+<div id="agentation-root"></div>
+<script type="module">
+import React from 'https://esm.sh/react@19.2.0';
+import { createRoot } from 'https://esm.sh/react-dom@19.2.0/client';
+import { Agentation } from 'https://esm.sh/agentation@3.1.2?deps=react@19.2.0,react-dom@19.2.0';
+const context = () => window.protoContext ? window.protoContext() : {};
+async function send(output, annotations){
+  const r = await fetch('/annotations', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({output, annotations, context: context()})});
+  if(!r.ok) throw new Error('send failed');
+}
+createRoot(document.getElementById('agentation-root')).render(
+  React.createElement(Agentation, { appName: 'lomi review UX prototype (#25)', onSubmit: send })
+);
 </script></body></html>
