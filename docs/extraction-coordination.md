@@ -14,6 +14,8 @@ Settled in [#18](https://github.com/KaviiSuri/lomi/issues/18). Domain terms are 
 3. Commit, then enqueue.
 4. Respond 201 with `queued`.
 
+**A new Version** (`POST /documents/:id/versions`) follows the same steps. Step 2 also takes a row lock on the Document (`SELECT ... FOR UPDATE`) and sets any queued or extracting Extraction of an earlier Version to `superseded` (ADR 0007). The superseded run is not aborted: its final write matches no row and is dropped.
+
 If the enqueue fails (Redis down), the api still returns 201 and logs a warning, and the reconcile enqueues the row later. If the transaction fails, the api returns 5xx and leaves an orphan PDF, which is harmless. The api never enqueues before it commits.
 
 ## Worker
@@ -25,6 +27,7 @@ The job handler loads the Extraction by id and branches on its status:
 | `queued` | normal | Claim it with `UPDATE ... SET status='extracting', startedAt=now() WHERE id=$1 AND status='queued'`, then run |
 | `extracting` | the previous holder died (BullMQ stall redelivery) | Treat it as lost (see below), then ack |
 | `extracted` or `failed` | duplicate delivery | Ack and do nothing |
+| `superseded` | a newer Version arrived first (ADR 0007) | Ack and do nothing |
 
 The run:
 
@@ -34,7 +37,7 @@ The run:
 
 `@@unique([extractionId, fieldKey])` is the backstop. Two workers racing on one row can waste an LLM call but cannot write Values twice.
 
-**Failure.** In one transaction, set `failed` with `errorCode` and `errorMessage` (`WHERE status='extracting'`). If the code is retryable and `retryCount < 2`, insert the next Extraction (`queued`, `retryCount + 1`) in the same transaction. After commit, enqueue it delayed: 5 s before the first automatic Retry, 30 s before the second. The partial unique allows the insert, because the previous Extraction is no longer in flight.
+**Failure.** In one transaction, set `failed` with `errorCode` and `errorMessage` (`WHERE status='extracting'`). The transaction takes the Document's row lock. If the code is retryable, `retryCount < 2` and the Version is still the Current Version, insert the next Extraction (`queued`, `retryCount + 1`) in the same transaction. After commit, enqueue it delayed: 5 s before the first automatic Retry, 30 s before the second. The partial unique allows the insert, because the previous Extraction is no longer in flight.
 
 **Lost.** The same failure path with `worker_lost`, run by the handler (stall redelivery) or by the reconcile.
 
@@ -86,7 +89,7 @@ Gaps are not errors. An Extraction whose Values are all Gaps is `extracted`.
 
 ## Manual Retry
 
-A Reviewer's Retry inserts a new `queued` Extraction (`sequence + 1`, `retryCount = 0`) and enqueues it, the same way as upload. It is allowed whenever nothing is in flight, so it works after `extracted` too: that is a re-extract of the same Version, and carry-over (#19) applies. If one is already queued or extracting, the partial unique rejects the insert and the api returns 409. The UI offers Retry only on `failed`. The endpoint path belongs to #21.
+A Reviewer's Retry inserts a new `queued` Extraction (`sequence + 1`, `retryCount = 0`) and enqueues it, the same way as upload. It is allowed whenever nothing is in flight, so it works after `extracted` too: that is a re-extract of the same Version, and carry-over (#19) applies. If one is already queued or extracting, the partial unique rejects the insert and the api returns 409. A Retry on a Version that is no longer the Current Version also returns 409 (`version_superseded`, ADR 0007). The UI offers Retry only on `failed`. The endpoint path belongs to #21.
 
 ## How each brief guarantee is proven
 
@@ -111,4 +114,4 @@ The README lists the manual checks for a grader: `docker compose restart worker`
 - **#16:** what the transcript holds for a failed call, and the final `llm_*` codes.
 - **#22:** the five tests above.
 - **#21:** the manual Retry endpoint path and the 409 shape.
-- **#20:** whether supersede adds a status. Nothing here assumes either way.
+- **#20:** settled in ADR 0007: a new Version supersedes an in-flight Extraction, with a `superseded` status.

@@ -61,6 +61,7 @@ enum ExtractionStatus {
   extracting
   extracted
   failed
+  superseded
 }
 
 enum ValueKind {
@@ -202,5 +203,5 @@ model Review {
 - **#18:** settled in [extraction-coordination.md](extraction-coordination.md) and ADR 0004: the `errorCode` list, `retryCount`, and the partial unique as the guard against a duplicate in-flight Extraction.
 - **#16:** the `errorCode` list for LLM and parse failures, what goes into `request` and `response`, and `promptVersion`.
 - **#19:** the carry-over rule. It compares parsed content and Evidence, and it writes the copied Review rows described in ADR 0002.
-- **#20:** if #20 chooses to supersede an in-flight Extraction, `ExtractionStatus` gains `superseded`. That's a cheap migration with no other schema change.
+- **#20:** settled in ADR 0007. A new Version supersedes an earlier Version's in-flight Extraction, so `ExtractionStatus` gains `superseded`. No other schema change.
 - **#11:** where the schema and the `FileStorage` port live, and which Prisma version to pin.

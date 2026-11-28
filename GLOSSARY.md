@@ -47,8 +47,12 @@ One run of the LLM over a **Version**'s **Parsed Text**, kept with its full LLM 
 _Avoid_: Attempt, job, run
 
 **Extraction Status**:
-Where an **Extraction** is: queued, extracting, extracted or failed. A **Version** has at most one **Extraction** queued or extracting at a time.
+Where an **Extraction** is: queued, extracting, extracted, failed or **Superseded**. A **Version** has at most one **Extraction** queued or extracting at a time.
 _Avoid_: Job state, document status
+
+**Superseded**:
+Said of an **Extraction** that was still queued or extracting when a newer **Version** of its **Document** was uploaded. It is stopped, never produces **Values**, and is not a failure, so it is never retried.
+_Avoid_: Cancelled, stopped, failed
 
 **Latest Extraction**:
 The most recently started **Extraction** of a **Version**. Its **Extraction Status** is the status shown for the **Version** and its **Document**.
@@ -59,7 +63,7 @@ The most recent extracted **Extraction** of a **Version**. Its **Values** are th
 _Avoid_: Active extraction, latest values
 
 **Retry**:
-A new **Extraction** of a **Version** started after its **Latest Extraction** finished. It is automatic after a failure from a passing cause, up to three **Extractions** in a row, or manual by a **Reviewer** whenever none is queued or extracting.
+A new **Extraction** of a **Version** started after its **Latest Extraction** finished. It is automatic after a failure from a passing cause, up to three **Extractions** in a row, or manual by a **Reviewer** whenever none is queued or extracting. Only the **Current Version** is retried.
 _Avoid_: Attempt, rerun, resubmit
 
 ### Values
