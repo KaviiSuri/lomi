@@ -1,0 +1,614 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PROTOTYPE: Review UX (#25)</title>
+<!-- THROWAWAY PROTOTYPE for KaviiSuri/lomi#25. Fake data, no server. Lives on branch prototype/review-ux, never merged.
+     The pure module in <script id="lomi-model"> is the part worth keeping; the page around it is a shell. -->
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--desk:#eeedf4;--paper:#fff;--ink:#26243a;--mut:#77748c;--rule:#e6e4ee;--hover:#f6f5fa;--chrome:#f8f7fb;
+--pe:#ffe98a;--peS:#ffd21f;--ap:#c9f2dc;--apS:#4ee39a;--co:#ddd3ff;--coS:#a98bff;--ga:#ffd3dd;
+--peT:#7a5200;--apT:#17663a;--coT:#5b3fa8;--gaT:#9f1239;--run:#e3ecff;--runT:#2949a8;--blend:multiply}
+.dark{--desk:#15141c;--paper:#201f2a;--ink:#ecebf5;--mut:#9895ad;--rule:#2f2d3c;--hover:#28273a;--chrome:#1b1a24;
+--pe:rgba(255,222,90,.24);--peS:rgba(255,214,40,.7);--ap:rgba(80,230,160,.16);--apS:rgba(80,230,160,.55);--co:rgba(170,140,255,.22);--coS:rgba(170,140,255,.65);--ga:rgba(255,120,150,.18);
+--peT:#fcd34d;--apT:#86efac;--coT:#c4b5fd;--gaT:#fda4af;--run:rgba(120,150,255,.18);--runT:#a9bcff;--blend:screen}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100vh}
+body{font:14px/1.45 Figtree,system-ui,sans-serif;background:var(--desk);color:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+button{font:600 13px Figtree,system-ui;border:0;border-radius:9px;padding:7px 13px;cursor:pointer;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px var(--rule)}
+button:hover{background:var(--hover)}
+button.pri{background:var(--ink);color:var(--paper);box-shadow:none}button.link{background:none;box-shadow:none;padding:0;color:var(--mut);font-weight:500}
+button.link:hover{color:var(--ink);background:none}
+button:disabled{opacity:.4;cursor:default}
+/* app chrome */
+.nav{height:56px;display:flex;align-items:center;gap:24px;padding:0 32px;background:var(--chrome);border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5}
+.logo{font:700 18px Figtree;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
+.logo i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--peS),var(--coS));display:inline-block}
+.nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:13.5px;cursor:pointer}.nav .sp{flex:1}
+.auth{max-width:380px;margin:9vh auto 0;padding:32px;background:var(--paper);border-radius:18px;box-shadow:0 1px 0 var(--rule),0 24px 50px -30px rgba(40,30,90,.45)}
+.auth h2{margin-bottom:4px}.auth label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:14px 0 4px}
+.auth input{width:100%;font:14px Figtree;padding:10px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--desk);color:var(--ink)}
+.auth .go{width:100%;margin-top:20px;padding:10px}.auth .alt{margin-top:16px;font-size:13px;color:var(--mut);text-align:center}.auth .hint{font-size:12px;color:var(--mut);margin-top:10px}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.who b{width:28px;height:28px;border-radius:50%;background:var(--co);color:var(--coT);display:grid;place-items:center;font-size:12px}
+main{max-width:1320px;margin:0 auto;padding:20px 32px 120px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}.top .sp{flex:1}.crumb{color:var(--mut)}
+h2{font:700 22px Figtree;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mut);font-size:13.5px;margin-top:4px;display:flex;gap:6px;align-items:center}
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;display:inline-block}
+.chip.pe{background:var(--pe);color:var(--peT)}.chip.ap{background:var(--ap);color:var(--apT)}.chip.co{background:var(--co);color:var(--coT)}.chip.ga{background:var(--ga);color:var(--gaT)}
+.chip.q{background:var(--rule);color:var(--mut)}.chip.run{background:var(--run);color:var(--runT)}.chip.ok{background:var(--rule);color:var(--ink)}.chip.fail{background:var(--ga);color:var(--gaT)}
+.card{background:var(--paper);border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--rule),0 10px 30px -22px rgba(40,30,90,.35)}
+/* list */
+.dl .r{display:grid;grid-template-columns:minmax(0,1fr) 140px 300px;gap:6px 20px;padding:16px 22px;border-top:1px solid var(--rule);align-items:center;cursor:pointer}
+.dl .r:first-child{border-top:0}.dl .r:hover{background:var(--hover)}
+.dl .hd{cursor:default;font-size:12px;font-weight:600;color:var(--mut);padding-top:12px;padding-bottom:12px;text-transform:uppercase;letter-spacing:.04em}.dl .hd:hover{background:none}
+.dl .t{font-weight:600;font-size:15px}.dl .m{font-size:12.5px;color:var(--mut);margin-top:2px}
+.bar{display:flex;height:7px;border-radius:4px;overflow:hidden;background:var(--rule);margin-top:4px}
+.bar i{display:block}.bar .pe{background:var(--peS)}.bar .ap{background:var(--apS)}.bar .co{background:var(--coS)}.bar .ca{background:repeating-linear-gradient(45deg,var(--apS) 0 3px,var(--ap) 3px 6px)}
+.pr{font-size:13px;margin-top:4px}.pr b{font-weight:600}
+.fail{color:var(--gaT);font-size:13px;margin-top:4px}
+/* detail */
+.dt{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.vl{position:sticky;top:80px}
+.vl .g{font-size:11.5px;font-weight:600;color:var(--mut);padding:14px 18px 6px;text-transform:uppercase;letter-spacing:.05em}
+.vl .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:11px 18px;border-top:1px solid var(--rule);cursor:pointer;transition:opacity .15s}
+.vl .r:hover{background:var(--hover)}
+.vl .lb{font-size:12.5px;color:var(--mut)}.vl .v{font:600 15px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.vl .was{font-size:12.5px;color:var(--mut);grid-column:1/-1}.vl .chip{grid-row:1/span 2;grid-column:2;align-self:center}
+.sel .vl .r{opacity:.4}.sel .vl .r.on{opacity:1;background:var(--hover);box-shadow:inset 3px 0 var(--ink)}
+.strip{position:sticky;top:56px;z-index:4}
+.banner{padding:10px 32px;font-size:13.5px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--rule)}
+.banner.fail{background:var(--ga);color:var(--gaT)}.banner.run{background:var(--run);color:var(--runT)}.banner .sp{flex:1}
+.banner button{padding:5px 12px}
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px;min-height:36px}.hdr .sp{flex:1}
+.hdr h2{font-size:18px}.hdr .crumb{color:var(--mut);font-size:14px}.hdr .meta{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center;margin-left:6px}
+.seg{display:inline-flex;background:var(--rule);border-radius:10px;padding:3px;gap:2px}.seg button{box-shadow:none;background:none;padding:4px 10px}.seg button.pri{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.vh{padding:14px 18px 12px;border-bottom:1px solid var(--rule)}.vh .pr{margin-top:6px}
+.empty{padding:40px 24px;color:var(--mut);text-align:center;line-height:1.6}
+.dw{position:relative}
+.doc{background:var(--paper);border-radius:3px;padding:56px 60px;font:13px/1.85 "Courier Prime",monospace;white-space:pre;overflow-x:auto;box-shadow:0 24px 50px -28px rgba(40,30,90,.45),0 0 0 1px var(--rule);color:var(--ink);max-width:820px;min-height:900px}
+.doc.wait{opacity:.55}
+.pg{font-size:13px;color:var(--mut);margin-bottom:10px;display:flex;gap:8px}
+mark{color:inherit;cursor:pointer;padding:1px 3px;margin:0 -3px;border-radius:3px 6px 4px 7px/7px 3px 6px 3px;mix-blend-mode:var(--blend);transition:all .15s}
+mark.pe{--c:var(--pe);background:var(--c)}mark.ap{--c:var(--ap);background:var(--c)}mark.co{--c:var(--co);background:var(--c)}
+.sel mark:not(.on){background:color-mix(in srgb,var(--c) 30%,transparent)}.sel mark.on.pe{background:var(--peS)}.sel mark.on.ap{background:var(--apS)}.sel mark.on.co{background:var(--coS)}
+.note{position:absolute;left:min(520px,55%);width:300px;background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px -14px rgba(40,30,90,.55),0 0 0 1px var(--rule);border-left:4px solid var(--peS);z-index:2;font-size:13px}
+.note .big{font:600 17px "JetBrains Mono",monospace;margin:2px 0 6px;overflow-wrap:anywhere}
+.note .x{color:var(--mut);font-size:12.5px;line-height:1.5;margin:4px 0}
+.note .act{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.note input,.note textarea{width:100%;font:14px "JetBrains Mono",monospace;padding:8px 10px;border-radius:9px;border:1px solid var(--rule);background:var(--desk);color:var(--ink);margin-top:6px}
+.note textarea{font:13px Figtree;height:60px;resize:none}
+.kbd{font:11px "JetBrains Mono";opacity:.6;margin-left:6px;border:1px solid currentColor;border-radius:4px;padding:0 4px}
+.hist{margin:6px 0 0;padding-left:16px;color:var(--mut);font-size:12px}
+#toasts{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column-reverse;gap:8px;align-items:center}
+.toast{background:var(--ink);color:var(--paper);border-radius:12px;padding:11px 16px;font-size:13.5px;max-width:380px;box-shadow:0 16px 36px -14px rgba(20,15,50,.55);display:flex;gap:10px;align-items:flex-start;animation:tin .18s ease-out}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--apS);margin-top:6px;flex:none}.toast.bad i{background:#ff6b8a}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}}
+/* prototype controls: floating, clearly not part of the app */
+.sim{position:fixed;left:20px;bottom:20px;width:440px;max-height:78vh;overflow:auto;background:#111018;color:#e9e8f0;border-radius:16px;padding:16px 18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);z-index:50;font-size:13px}
+.sim.min{width:auto;max-height:none}.sim.min>*:not(.simhd){display:none}
+.simhd{display:flex;align-items:center;gap:8px}.simhd h3{margin:0;font:700 13px Figtree;flex:1;letter-spacing:.02em}.simhd button{background:#26242f;color:#e9e8f0;box-shadow:none;padding:4px 10px;font-size:12px}
+.sim p{margin:6px 0 10px;color:#a7a5b8;line-height:1.5}
+.sim button{background:#26242f;color:#e9e8f0;box-shadow:none;font-weight:500;font-size:12.5px;padding:6px 10px}.sim button:hover{background:#34313f}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 4px}
+.tabs button{border-radius:999px}.tabs button.on{background:#e9e8f0;color:#111018}
+.steps button,.free button{margin:0 4px 6px 0}
+.steps button.next{outline:2px solid #a98bff}.steps button.done{opacity:.45}
+.state{margin-top:10px;font:11px/1.55 "JetBrains Mono",monospace;color:#a7a5b8;white-space:pre-wrap;border-top:1px solid #2a2834;padding-top:10px}
+.chg{color:#c4b5fd;font-weight:600}
+.pol{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}.pol span{width:100%;color:#a7a5b8}
+</style></head><body>
+
+<header class="nav"><div class="logo"><i></i>lomi</div><a data-nav="list" id="navdocs">Documents</a><div class="sp"></div>
+<button class="link" data-dark id="darkbtn">Dark mode</button><div class="who" id="who"></div></header>
+<div class="strip" id="strip"></div>
+<main id="app"></main>
+<div id="toasts"></div>
+
+<div class="sim min" id="sim">
+  <div class="simhd"><h3>PROTOTYPE CONTROLS · #25</h3><button data-min>Show</button></div>
+  <p>Throwaway prototype of the reviewer's flow, with fake data. These controls play the backend and the client. The PDF is drawn as text; real highlighting is a spike in the first UI slice.</p>
+  <div class="tabs" id="tabs"></div>
+  <div id="scen"></div>
+  <div class="free" id="free"></div>
+  <div class="state" id="state"></div>
+</div>
+
+<script id="lomi-model">
+// ===== Pure model. No DOM. (state, action) => state, plus selectors. =====
+const Lomi = (() => {
+  const FIELDS = {
+    invoice: ['invoice_number','issue_date','due_date','vendor_name','total_amount'],
+    lease: ['tenant_name','monthly_rent','security_deposit','lease_start','term_months'],
+    market_report: ['report_quarter','market_area','vacancy_rate','average_rent_1br','year_over_year_rent_growth','median_household_income'],
+  };
+  const LABEL = {invoice_number:'Invoice number',issue_date:'Issue date',due_date:'Due date',vendor_name:'Vendor',total_amount:'Total amount',
+    tenant_name:'Tenant',monthly_rent:'Monthly rent',security_deposit:'Security deposit',lease_start:'Lease start',term_months:'Term (months)',
+    report_quarter:'Quarter',market_area:'Market area',vacancy_rate:'Vacancy rate',average_rent_1br:'Average 1BR rent',year_over_year_rent_growth:'Rent growth, YoY',median_household_income:'Median household income'};
+  const TYPE = {invoice:'Invoice',lease:'Lease',market_report:'Market report'};
+
+  // What the fake LLM returns per fixture: [field, content, quote] or [field, null, gapReason]
+  const LLM = {
+    'invoice-v1': [['invoice_number','INV-2025-0847','Invoice Number: INV-2025-0847'],['issue_date','2025-09-14','Issue Date: 2025-09-14'],
+      ['due_date','2025-10-14','Due Date: 2025-10-14'],['vendor_name','MERIDIAN OFFICE SUPPLIES LLC','MERIDIAN OFFICE SUPPLIES LLC'],['total_amount','$5,230.29','Total Due: $5,230.29']],
+    'invoice-v2': [['invoice_number','INV-2025-0847','Invoice Number: INV-2025-0847'],['issue_date','2025-09-14','Issue Date: 2025-09-14'],
+      ['due_date','2025-11-13','Due Date: 2025-11-13'],['vendor_name','MERIDIAN OFFICE SUPPLIES LLC','MERIDIAN OFFICE SUPPLIES LLC'],['total_amount','$6,126.45','Total Due: $6,126.45']],
+    'lease-v1': [['tenant_name','Dana Okafor','Dana Okafor ("Tenant")'],['monthly_rent','$2,350.00','monthly rent of $2,350.00'],
+      ['security_deposit','$3,525.00','the sum of $3,525.00 as a security deposit'],['lease_start','2025-03-01','commencing on March 1, 2025'],['term_months','24','twenty-four (24) months']],
+    'report-v1': [['report_quarter','Q3 2025','Reporting Period: Q3 2025'],['market_area','Eastport-Harborview Submarket','Market Area: Eastport-Harborview Submarket'],
+      ['vacancy_rate','4.2%','vacancy rate declined to 4.2%'],['average_rent_1br','$1,985','one-bedroom unit reached $1,985 per month'],
+      ['year_over_year_rent_growth','3.8%','year-over-year rent growth of 3.8%'],['median_household_income',null,'The excerpt does not mention household income.']],
+  };
+
+  const norm = s => s.replace(/\s+/g,' ').trim();
+  // Verbatim match with whitespace collapsing; returns [start,end) in the original text or null.
+  function findVerbatim(text, quote){
+    const q = norm(quote); if(!q) return null;
+    let n='', map=[];
+    for(let i=0;i<text.length;i++){ const c=/\s/.test(text[i])?' ':text[i]; if(c===' '&&n.endsWith(' '))continue; n+=c; map.push(i); }
+    const at = n.indexOf(q); if(at<0) return null;
+    return [map[at], map[at+q.length-1]+1];
+  }
+
+  let seq = 0; const id = p => p + (++seq);
+  const clone = s => JSON.parse(JSON.stringify(s));
+
+  // ---- selectors
+  const doc = (s,d) => s.docs.find(x=>x.id===d);
+  const currentVersion = d => d.versions[d.versions.length-1];
+  const latestExtraction = v => v.extractions[v.extractions.length-1] || null;
+  const currentExtraction = v => [...v.extractions].reverse().find(e=>e.status==='extracted') || null;
+  const valueById = (s,vid) => { for(const d of s.docs) for(const v of d.versions) for(const e of v.extractions) for(const x of (e.values||[])) if(x.id===vid) return {d,v,e,x}; return null; };
+  // Review in effect: own latest review, else the carried-over one from the previous value
+  function reviewInEffect(s, x){ if(x.reviews.length) return x.reviews[x.reviews.length-1]; if(x.carriedFrom){ const p=valueById(s,x.carriedFrom); return p?reviewInEffect(s,p.x):null; } return null; }
+  const carried = (s,x) => !x.reviews.length && !!x.carriedFrom && !!reviewInEffect(s,x);
+  const reviewStatus = (s,x) => { const r=reviewInEffect(s,x); return !r?'pending':r.kind==='approve'?'approved':'corrected'; };
+  const effective = (s,x) => { const r=reviewInEffect(s,x); return r&&r.kind==='correct'?r.content:x.content; };
+  function progress(s, e){
+    const p={pending:0,approved:0,corrected:0,carried:0,total:0}; if(!e) return p;
+    for(const x of e.values){ p.total++; if(carried(s,x)) p.carried++; else p[reviewStatus(s,x)]++; }
+    return p;
+  }
+  function previousCurrent(d, v){ // the Current Extraction that came before a new one on version v
+    const own = currentExtraction(v); if(own) return {e:own, n:v.n};
+    const i = d.versions.indexOf(v); for(let k=i-1;k>=0;k--){ const c=currentExtraction(d.versions[k]); if(c) return {e:c,n:d.versions[k].n}; }
+    return null;
+  }
+  const docStatus = d => { const e=latestExtraction(currentVersion(d)); return e?e.status:'queued'; };
+
+  // ---- actions
+  function reduce(s0, a){
+    const s = clone(s0); const now = s.clock = (s.clock||0)+1;
+    const D = a.doc && doc(s,a.doc);
+    switch(a.type){
+      case 'policy': { Object.assign(s, a.set); return s; }
+      case 'upload': { // new document or new version
+        let d = D, waitsFor = null;
+        if(!d){ d={id:a.doc,title:a.title,type:a.docType,versions:[]}; s.docs.push(d); }
+        else { // #20 candidates: a new version while the current one is still queued or extracting
+          const cv=currentVersion(d), le=latestExtraction(cv), busy = le && (le.status==='queued'||le.status==='extracting');
+          if(busy && s.policy==='reject'){ s.notice={doc:d.id,text:`Rejected: v${cv.n} is still ${le.status}. Upload v${cv.n+1} again once it finishes.`}; return s; }
+          if(busy && s.policy==='supersede'){ le.status='failed'; le.reason=`Superseded: v${cv.n+1} arrived before this finished.`; le.superseded=true; }
+          if(busy && s.policy==='queue') waitsFor = cv.n;
+        }
+        const v = {n:d.versions.length+1, fixture:a.fixture, uploadedAt:now, extractions:[]};
+        d.versions.push(v); v.extractions.push({id:id('e'),status:'queued',at:now,values:null,waitsFor});
+        return s; }
+      case 'start': { const v=currentVersionOf(D,a), e=latestExtraction(v); if(e.status==='queued' && !blocked(D,e)) e.status='extracting'; return s; }
+      case 'fail': { const e=latestExtraction(currentVersionOf(D,a)); if(e.status==='queued'||e.status==='extracting'){ e.status='failed'; e.reason=a.reason; } return s; }
+      case 'succeed': {
+        const v=currentVersionOf(D,a), e=latestExtraction(v); if(e.status!=='extracting') return s;
+        const text = TEXT[v.fixture], prev = previousCurrent(D, v);
+        e.values = FIELDS[D.type].map(f => {
+          const r = LLM[v.fixture].find(r=>r[0]===f); let x;
+          if(r[1]===null) x={field:f,content:null,gapReason:r[2]};
+          else { const at=findVerbatim(text,r[2]);
+            x = at ? {field:f,content:r[1],evidence:text.slice(at[0],at[1]),at} : {field:f,content:null,gapReason:'Quote not found verbatim in the parsed text'}; }
+          x.id=id('val'); x.reviews=[];
+          const p = prev && prev.e.values.find(y=>y.field===f);
+          if(p){ x.prevId=p.id; x.prevN=prev.n;
+            const same = (x.evidence?norm(x.evidence):null)===(p.evidence?norm(p.evidence):null) && x.content===p.content;
+            if(same && reviewInEffect(s,p)) x.carriedFrom=p.id; }
+          return x; });
+        e.status='extracted'; return s; }
+      case 'retry': case 'reextract': { // both start a new Extraction of the same Version; never two in flight
+        const v=currentVersionOf(D,a); const e=latestExtraction(v);
+        if(e.status==='failed' || (a.type==='reextract' && e.status==='extracted')) v.extractions.push({id:id('e'),status:'queued',at:now,values:null}); return s; }
+      case 'review': { const f=valueById(s,a.value); f.x.reviews.push({kind:a.kind,content:a.content??null,note:a.note||'',by:a.by||'Kavii',at:now,onVersion:f.v.n}); return s; }
+    }
+    return s;
+  }
+  const currentVersionOf = (d,a) => a.version ? d.versions.find(v=>v.n===a.version) : currentVersion(d);
+  const blocked = (d,e) => { if(!e.waitsFor) return false; const w=latestExtraction(d.versions.find(v=>v.n===e.waitsFor)); return w.status==='queued'||w.status==='extracting'; };
+
+  let TEXT = {};
+  const setText = t => { TEXT = t; };
+  return {FIELDS,LABEL,TYPE,reduce,setText,findVerbatim,doc,currentVersion,latestExtraction,currentExtraction,valueById,reviewInEffect,carried,reviewStatus,effective,progress,docStatus,blocked};
+})();
+</script>
+
+<script>
+// ===== Throwaway page shell =====
+const TEXT = {
+'invoice-v1':`MERIDIAN OFFICE SUPPLIES LLC
+482 Commerce Way, Suite 210
+Eastport, CA 94702
+
+INVOICE
+
+Invoice Number: INV-2025-0847
+Issue Date: 2025-09-14
+Due Date: 2025-10-14
+Payment Terms: Net 30
+
+Bill To:
+Lomi Labs Inc.
+900 Mission Street, Floor 5
+San Francisco, CA 94103
+
+Description                              Qty     Unit Price      Amount
+----------------------------------------------------------------------
+Standing desk, model SD-400               4        $589.00    $2,356.00
+Ergonomic chair, model EC-220             4        $412.50    $1,650.00
+Monitor arm, dual, model MA-2             6         $89.00      $534.00
+Delivery and assembly                     1        $275.00      $275.00
+----------------------------------------------------------------------
+                                              Subtotal:       $4,815.00
+                                    Sales Tax (8.625%):         $415.29
+                                              Total Due:      $5,230.29
+
+Please reference the invoice number on all payments.
+Payments by ACH to the account on file. A late fee of 1.5% per month
+applies to balances outstanding past the due date.`,
+'invoice-v2':`MERIDIAN OFFICE SUPPLIES LLC
+482 Commerce Way, Suite 210
+Eastport, CA 94702
+
+INVOICE (REVISED)
+
+Invoice Number: INV-2025-0847
+Issue Date: 2025-09-14
+Due Date: 2025-11-13
+Payment Terms: Net 60
+
+Bill To:
+Lomi Labs Inc.
+900 Mission Street, Floor 5
+San Francisco, CA 94103
+
+Description                              Qty     Unit Price      Amount
+----------------------------------------------------------------------
+Standing desk, model SD-400               4        $589.00    $2,356.00
+Ergonomic chair, model EC-220             6        $412.50    $2,475.00
+Monitor arm, dual, model MA-2             6         $89.00      $534.00
+Delivery and assembly                     1        $275.00      $275.00
+----------------------------------------------------------------------
+                                              Subtotal:       $5,640.00
+                                    Sales Tax (8.625%):         $486.45
+                                              Total Due:      $6,126.45
+
+This revised invoice supersedes the version issued on 2025-09-14 and
+reflects two additional ergonomic chairs and updated payment terms.
+
+Please reference the invoice number on all payments.
+Payments by ACH to the account on file. A late fee of 1.5% per month
+applies to balances outstanding past the due date.`,
+'lease-v1':`RESIDENTIAL LEASE AGREEMENT (EXCERPT)
+Premises: 1200 Harbor Street, Unit 4B, Eastport, CA 94701
+
+1. PARTIES. This Lease Agreement is entered into between Harborview
+Residential LP ("Landlord") and Dana Okafor ("Tenant").
+
+2. TERM. The initial term of this Lease shall be twenty-four (24)
+months, commencing on March 1, 2025 and ending on February 28, 2027,
+unless terminated earlier in accordance with this Agreement.
+
+3. RENT. Tenant shall pay Landlord monthly rent of $2,350.00, due on
+the first day of each calendar month. Rent received after the fifth
+day of the month is subject to a late charge of $75.00.
+
+4. SECURITY DEPOSIT. Upon execution of this Agreement, Tenant shall
+deposit with Landlord the sum of $3,525.00 as a security deposit,
+to be held and disbursed in accordance with applicable law.
+
+5. UTILITIES. Tenant is responsible for electricity, gas, and
+internet service. Landlord pays for water, sewer, and refuse
+collection.`,
+'report-v1':`EASTPORT RENTAL MARKET REPORT (EXCERPT)
+Prepared by Shoreline Market Analytics
+Reporting Period: Q3 2025
+Market Area: Eastport-Harborview Submarket
+
+MARKET OVERVIEW
+The Eastport-Harborview Submarket continued to tighten through the
+third quarter. The overall vacancy rate declined to 4.2%, down from
+4.9% in the prior quarter, driven by steady absorption of the two
+projects delivered in late 2024 and no new completions this quarter.
+Average asking rent for a one-bedroom unit reached $1,985 per month,
+a year-over-year increase of 3.8%. Two-bedroom units averaged $2,540
+per month over the same period.`,
+};
+Lomi.setText(TEXT);
+TEXT['scan-v1'] = '(scanned image, no text layer)';
+
+const DOCS = {
+  invoice:{doc:'doc-invoice-001',title:'Invoice, Meridian Office Supplies',docType:'invoice',fixture:'invoice-v1'},
+  lease:{doc:'doc-lease-001',title:'Lease excerpt, 1200 Harbor Street, Unit 4B',docType:'lease',fixture:'lease-v1'},
+  report:{doc:'doc-report-001',title:'Market report excerpt, Eastport Q3',docType:'market_report',fixture:'report-v1'},
+  scan:{doc:'doc-fake-scan',title:'Lease, 88 Dock Road (fake, scanned)',docType:'lease',fixture:'scan-v1'},
+};
+const up = k => ({type:'upload',...DOCS[k]});
+
+// Seed that shows every list state at once
+function seed(){
+  let s={docs:[],policy:'reject',noValues:'none'};
+  const R=(a)=>{s=Lomi.reduce(s,a)};
+  R(up('invoice'));R({type:'start',doc:'doc-invoice-001'});R({type:'succeed',doc:'doc-invoice-001'});
+  R(up('lease'));R({type:'start',doc:'doc-lease-001'});
+  R(up('report'));
+  R(up('scan'));R({type:'start',doc:'doc-fake-scan'});R({type:'fail',doc:'doc-fake-scan',reason:'The PDF has no text layer, so there was nothing to extract from.'});
+  return s;
+}
+
+const NEXTV = {'doc-invoice-001':'invoice-v2'};
+const R = (s,a) => Lomi.reduce(s,a);
+// invoice v1 fully reviewed: vendor corrected, the rest approved
+function seedReviewed(){
+  let s=seed(); const e=Lomi.currentExtraction(s.docs[0].versions[0]);
+  for(const x of e.values) s = x.field==='vendor_name' ? R(s,{type:'review',value:x.id,kind:'correct',content:'Meridian Office Supplies LLC',note:'Title case, as on the cheque'}) : R(s,{type:'review',value:x.id,kind:'approve'});
+  return s;
+}
+function seedInvoiceBusy(){ let s={docs:[],policy:'reject',noValues:'none'}; s=R(s,up('invoice')); s=R(s,{type:'start',doc:'doc-invoice-001'}); return s; }
+let STRIP='';
+function toast(text,bad){ const el=document.createElement('div'); el.className='toast'+(bad?' bad':''); el.innerHTML=`<i></i><div>${text}</div>`;
+  document.getElementById('toasts').appendChild(el); setTimeout(()=>el.remove(), bad?6000:3500); }
+let S = seed(), UI = {screen:'list', doc:null, version:null, sel:null, editing:false, toast:null, dark:false, user:null, auth:'signin'}, LAST=null;
+const dispatch = a => { LAST=a; S = Lomi.reduce(S,a); render(); };
+
+const esc = t => String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STAT = {queued:['q','Queued'],extracting:['run','Extracting…'],extracted:['ok','Extracted'],failed:['fail','Failed']};
+const RS = {pending:['pe','Needs review'],approved:['ap','Approved'],corrected:['co','Corrected']};
+
+function progBar(p){ if(!p.total) return '<div class="bar"></div>';
+  const w=k=>`style="width:${100*p[k]/p.total}%"`;
+  return `<div class="bar"><i class="pe" ${w('pending')}></i><i class="co" ${w('corrected')}></i><i class="ap" ${w('approved')}></i><i class="ca" ${w('carried')}></i></div>`; }
+function progText(p){ if(!p.total) return '';
+  const bits=[]; if(p.approved)bits.push(p.approved+' approved'); if(p.corrected)bits.push(p.corrected+' corrected'); if(p.carried)bits.push(p.carried+' carried over');
+  return (p.pending?`<b>${p.pending} need${p.pending===1?'s':''} review</b>`:'<b>All reviewed</b>')+(bits.length?' · '+bits.join(' · '):''); }
+
+// ---------- list
+function listView(){
+  const rows = S.docs.map(d=>{
+    const v=Lomi.currentVersion(d), le=Lomi.latestExtraction(v), ce=Lomi.currentExtraction(v), st=le.status, p=Lomi.progress(S,ce);
+    let prog = ce ? progBar(p)+`<div class="pr">${progText(p)}</div>` : '<span class="m">No values yet</span>';
+    if(st==='failed') prog = (ce?progBar(p)+`<div class="pr">${progText(p)}</div>`:'')+`<div class="fail">${esc(le.reason)}</div><button data-retry="${d.id}" style="margin-top:4px">Retry</button>`;
+    const wait = Lomi.blocked(d,le) ? ` · waits for v${le.waitsFor}` : '';
+    return `<div class="r" data-open="${d.id}"><div><div class="t">${esc(d.title)}</div><div class="m">${Lomi.TYPE[d.type]} · v${v.n}${d.versions.length>1?` of ${d.versions.length}`:''}${wait}</div></div>
+      <div><span class="chip ${STAT[st][0]}">${STAT[st][1]}</span></div><div>${prog}</div></div>`; }).join('');
+  const need = S.docs.filter(d=>{const ce=Lomi.currentExtraction(Lomi.currentVersion(d));return ce&&Lomi.progress(S,ce).pending}).length;
+  const failed = S.docs.filter(d=>Lomi.docStatus(d)==='failed').length;
+  return `<div class="top"><div><h2>Documents</h2><div class="sub">${need} need review${failed?` · ${failed} failed`:''}</div></div><div class="sp"></div><button class="pri" disabled title="Simulated below">Upload PDF</button></div>
+  <div class="card dl"><div class="r hd"><div>Document</div><div>Extraction</div><div>Review progress</div></div>${rows}</div>`;
+}
+
+// ---------- detail
+// Q4 (decided): one Needs review group (found values, then gaps), then Done. Field order within.
+const ORDER = (s,x)=> Lomi.reviewStatus(s,x)==='pending' ? (x.content===null?1:0) : 2;
+const GROUP = g => g<2 ? 0 : 1;
+const sortVals = (d,vals) => [...vals].sort((a,b)=>ORDER(S,a)-ORDER(S,b)||Lomi.FIELDS[d.type].indexOf(a.field)-Lomi.FIELDS[d.type].indexOf(b.field));
+function detailView(){
+  const d=Lomi.doc(S,UI.doc), cur=Lomi.currentVersion(d), v=d.versions.find(v=>v.n===UI.version)||cur;
+  const isCur = v===cur, le=Lomi.latestExtraction(v), own=Lomi.currentExtraction(v);
+  // #20/#23 candidate: while the current version has no values of its own, optionally show the previous version's, read-only
+  let shownV=v, ce=own;
+  if(!own && isCur && S.noValues==='previous'){ for(let k=d.versions.indexOf(v)-1;k>=0;k--){ const c=Lomi.currentExtraction(d.versions[k]); if(c){ shownV=d.versions[k]; ce=c; break; } } }
+  const readOnly = !isCur || shownV!==v, p=Lomi.progress(S,ce);
+  const vals = ce ? sortVals(d,ce.values) : [];
+  const fromPrev = shownV!==v ? ` Showing v${shownV.n}'s values, read-only, until v${v.n} has its own.` : '';
+  let banner='';
+  if(le.status==='failed') banner=`<div class="banner fail"><div class="sp"><b>${le.superseded?'Stopped.':'Extraction failed.'}</b> ${esc(le.reason)}${own?' Showing the last good values; you can keep reviewing them.':fromPrev}</div>${isCur?`<button data-retry="${d.id}">Retry</button>`:''}</div>`;
+  if(le.status==='queued'||le.status==='extracting'){
+    const wait = Lomi.blocked(d,le) ? ` Waits for v${le.waitsFor} to finish first.` : '';
+    banner=`<div class="banner run"><div class="sp"><b>${le.status==='queued'?'Queued for extraction.':'Extracting values…'}</b>${wait} ${own?'Showing the last good values until it finishes.':fromPrev||'This page updates on its own.'}</div></div>`; }
+  let groups='', last=-1;
+  const GN=['Needs review','Done'];
+  for(const x of vals){ const g=GROUP(ORDER(S,x)); if(g!==last){ groups+=`<div class="g">${GN[g]}</div>`; last=g; } groups+=valueRow(d,x); }
+  const vhead = ce ? `<div class="vh">${progBar(p)}<div class="pr">${shownV!==v?`v${shownV.n}: `:''}${progText(p)}</div></div>` : '';
+  const list = ce ? `<div class="card vl" style="${readOnly&&shownV!==v?'opacity:.6':''}">${vhead}${groups}</div>` : `<div class="card"><div class="empty">${le.status==='failed'?'No values: the extraction stopped before producing any.':'Values appear here when extraction finishes.'}${d.versions.length>1&&isCur?`<br><button class="link" data-ver="${v.n-1}">See v${v.n-1}'s values</button>`:''}</div></div>`;
+  const vsw = d.versions.length>1 ? `<span class="seg">${d.versions.map(x=>`<button class="${x===v?'pri':''}" data-ver="${x.n}">v${x.n}</button>`).join('')}</span>` : '';
+  const inflight = le.status==='queued'||le.status==='extracting';
+  const acts = isCur ? `<button data-upload="${d.id}" ${NEXTV[d.id]&&!d.versions.some(x=>x.fixture===NEXTV[d.id])?'':'disabled title="No fake next version for this document"'}>Upload new version</button>
+    <button data-reextract="${d.id}" ${le.status==='extracted'?'':'disabled'} title="Run extraction again on this version">Re-extract</button>` : '';
+  STRIP = banner;
+  return `<div class="hdr"><button class="link crumb" data-nav="list">Documents</button><span class="crumb">/</span><h2>${esc(d.title)}</h2>
+    <span class="meta">${Lomi.TYPE[d.type]} · v${v.n}${isCur?'':' (read-only)'} <span class="chip ${STAT[le.status][0]}">${STAT[le.status][1]}</span></span>
+    <div class="sp"></div>${vsw}${acts}</div>
+  <div class="dt ${UI.sel?'sel':''}">${list}<div class="dw"><div class="doc ${ce?'':'wait'}">${docText(shownV,ce)}</div>${note(d,v,!readOnly)}</div></div>`;
+}
+function wasLine(x){
+  if(!x.prevId || x.carriedFrom) return '';
+  const p=Lomi.valueById(S,x.prevId).x, r=Lomi.reviewInEffect(S,p);
+  const pv = Lomi.effective(S,p), same = pv===x.content;
+  if(!r) return same ? '' : `v${x.prevN} had <s>${esc(pv??'not found')}</s>, never reviewed`;
+  const how = r.kind==='approve'?'approved':'corrected';
+  return same ? `unchanged value, but its passage changed; ${how} in v${r.onVersion}` : `was <s>${esc(pv??'not found')}</s>, ${how} in v${r.onVersion}`;
+}
+function valueRow(d,x){
+  const gap=x.content===null, rs=Lomi.reviewStatus(S,x), r=Lomi.reviewInEffect(S,x), car=Lomi.carried(S,x);
+  const chip = gap ? (rs==='pending'?['ga','Not found']:rs==='approved'?['ga','Confirmed absent']:['co','Value added']) : RS[rs];
+  let sub = wasLine(x);
+  if(gap && rs==='pending') sub = esc(x.gapReason);
+  if(!gap && rs==='corrected' && !sub) sub = `extracted as <s>${esc(x.content)}</s>`;
+  const lb = Lomi.LABEL[x.field] + (car?` · carried over from v${r.onVersion}`:'');
+  const val = gap && rs!=='corrected' ? '' : `<span class="v">${esc(Lomi.effective(S,x))}</span>`;
+  return `<div class="r ${UI.sel===x.id?'on':''}" data-sel="${x.id}"><span class="lb">${lb}</span><span class="chip ${chip[0]}">${chip[1]}</span>${val}${sub?`<span class="was">${sub}</span>`:''}</div>`;
+}
+const MK = {pending:'pe',approved:'ap',corrected:'co'};
+function docText(v,ce){
+  const t=TEXT[v.fixture]; if(!ce) return esc(t);
+  const spans = ce.values.filter(x=>x.at).map(x=>({a:x.at[0],b:x.at[1],x})).sort((p,q)=>p.a-q.a);
+  let out='',i=0; for(const s of spans){ if(s.a<i) continue; out+=esc(t.slice(i,s.a))+`<mark class="${MK[Lomi.reviewStatus(S,s.x)]} ${UI.sel===s.x.id?'on':''}" data-sel="${s.x.id}">${esc(t.slice(s.a,s.b))}</mark>`; i=s.b; }
+  return out+esc(t.slice(i));
+}
+function note(d,v,isCur){
+  if(!UI.sel) return ''; const f=Lomi.valueById(S,UI.sel); if(!f) return ''; const x=f.x;
+  const gap=x.content===null, rs=Lomi.reviewStatus(S,x), r=Lomi.reviewInEffect(S,x);
+  const col = gap?'var(--ga)':{pending:'var(--peS)',approved:'var(--apS)',corrected:'var(--coS)'}[rs];
+  let body = `<div class="x">${Lomi.LABEL[x.field]}</div>`;
+  if(gap && rs!=='corrected') body += `<div class="big" style="color:var(--gaT)">Not found</div><div class="x">${esc(x.gapReason)}</div>`;
+  else body += `<div class="big">${esc(Lomi.effective(S,x))}</div>`;
+  if(!gap && rs==='corrected') body += `<div class="x">Extracted as <s>${esc(x.content)}</s></div>`;
+  const w=wasLine(x); if(w) body += `<div class="x">${w}</div>`;
+  if(r) body += `<div class="x">${{approve:gap?'Confirmed absent':'Approved',correct:'Corrected'}[r.kind]} by ${r.by} in v${r.onVersion}${r.note?`: “${esc(r.note)}”`:''}${Lomi.carried(S,x)?', carried over':''}</div>`;
+  const hist = x.reviews.length>1 ? `<ol class="hist">${x.reviews.map(h=>`<li>${h.kind==='approve'?'Approved':'Corrected to '+esc(h.content)}${h.note?` (“${esc(h.note)}”)`:''}</li>`).join('')}</ol>`:'';
+  body += hist;
+  if(!isCur) body += `<div class="x">Read-only: reviews happen on the current version's own values.</div>`;
+  else if(UI.editing) body += `<input id="cv" value="${esc(Lomi.effective(S,x)??'')}" placeholder="Correct value"><textarea id="cn" placeholder="Note (optional)"></textarea>
+    <div class="act"><button class="pri" data-act="save">Save correction</button><button data-act="cancel">Cancel</button></div>`;
+  else body += `<div class="act"><button class="pri" data-act="approve">${gap?'Confirm not in document':'Approve'}<span class="kbd">A</span></button><button data-act="correct">${gap?'Add value':'Correct'}<span class="kbd">C</span></button></div>`;
+  const top = gap ? 30 : (UI._markTop ?? 40);
+  return `<div class="note" id="note" style="top:${top}px;border-left-color:${col}">${body}</div>`;
+}
+
+// ---------- render + events
+const app = document.getElementById('app');
+window.protoContext = () => ({ screen: UI.screen, document: UI.doc, version: UI.version, selectedValue: UI.sel && Lomi.valueById(S,UI.sel)?.x.field, scenario: SCEN[tab]?.name, stepsDone: stepAt, policy: S.policy, noValues: S.noValues, dark: UI.dark });
+function render(){
+  document.body.classList.toggle('dark',UI.dark); document.getElementById('darkbtn').textContent=(UI.dark?'Light':'Dark')+' mode';
+  STRIP=''; app.innerHTML = !UI.user ? authView() : UI.screen==='list'?listView():detailView(); document.getElementById('strip').innerHTML=STRIP;
+  document.getElementById('navdocs').style.display = UI.user?'':'none';
+  document.getElementById('who').innerHTML = UI.user ? `<b>${esc(UI.user[0])}</b>${esc(UI.user)} <button class="link" data-signout style="margin-left:8px">Sign out</button>` : '';
+  // position the note under its passage
+  const mk = app.querySelector('mark.on'), n = app.querySelector('#note');
+  if(mk && n){ const dw=app.querySelector('.dw').getBoundingClientRect(), m=mk.getBoundingClientRect();
+    n.style.top=(m.bottom-dw.top+10)+'px'; n.style.left=Math.max(0,Math.min(m.left-dw.left, dw.width-n.offsetWidth))+'px'; }
+  else if(n){ n.style.top='40px'; n.style.left='60px'; }
+  if(UI.editing){ const i=app.querySelector('#cv'); i&&i.focus(); }
+  renderSim();
+}
+// Decided in #25 round 3: nothing works signed out except signing in and creating an account.
+function authView(){
+  const up = UI.auth==='signup';
+  return `<form class="auth" id="authform"><h2>${up?'Create an account':'Sign in to lomi'}</h2><div class="sub">${up?'Reviewers need an account to see documents.':'Review extracted values against their source.'}</div>
+    ${up?'<label>Name</label><input id="an" required placeholder="Your name">':''}
+    <label>Email</label><input id="ae" type="email" required value="${up?'':'demo@lomi.dev'}">
+    <label>Password</label><input id="ap" type="password" required value="${up?'':'demo-password'}">
+    <button class="pri go" type="submit">${up?'Create account':'Sign in'}</button>
+    ${up?'':'<div class="hint">Seeded demo account, prefilled.</div>'}
+    <div class="alt">${up?'Already have an account? <button class="link" type="button" data-auth="signin">Sign in</button>':'New here? <button class="link" type="button" data-auth="signup">Create an account</button>'}</div></form>`;
+}
+app.addEventListener('submit',e=>{ e.preventDefault(); const n=app.querySelector('#an'); UI.user = n ? n.value.trim() : 'Kavii'; UI.screen='list'; if(n) toast('Account created. You are signed in.'); render(); });
+function nextPending(fromId){
+  const d=Lomi.doc(S,UI.doc), ce=Lomi.currentExtraction(Lomi.currentVersion(d)); if(!ce) return null;
+  const vals=sortVals(d,ce.values);
+  const pend=vals.filter(x=>Lomi.reviewStatus(S,x)==='pending'); return pend[0]?.id||null;
+}
+function uploadNext(docId){
+  const d=Lomi.doc(S,docId), before=d.versions.length; const fx=NEXTV[docId];
+  S=R(S,{type:'upload',doc:docId,fixture:fx}); LAST={type:'upload',doc:docId,version:before+1};
+  UI.screen='detail'; UI.doc=docId; UI.version=null; UI.sel=null; UI.editing=false;
+  if(S.notice){ toast(S.notice.text,true); S={...S,notice:null}; } else toast(`v${before+1} uploaded. Extraction is queued.`);
+  render();
+}
+function afterReview(){ UI.toastBad=false;
+  UI.editing=false; const nx=nextPending(UI.sel); UI.sel=nx;
+  if(!nx) toast('All values on this version are reviewed.');
+}
+app.addEventListener('click',e=>{
+  const au=e.target.closest('[data-auth]'); if(au){ UI.auth=au.dataset.auth; return render(); }
+  const t=e.target.closest('[data-open],[data-nav],[data-sel],[data-act],[data-retry],[data-ver],[data-dark],[data-upload],[data-reextract]'); if(!t) return;
+  if(t.dataset.retry){ e.stopPropagation(); dispatch({type:'retry',doc:t.dataset.retry}); return; }
+  if(t.dataset.upload){ uploadNext(t.dataset.upload); return; }
+  if(t.dataset.reextract){ dispatch({type:'reextract',doc:t.dataset.reextract}); return; }
+  if(t.dataset.open){ UI={...UI,screen:'detail',doc:t.dataset.open,version:null,sel:null,editing:false,toast:null}; UI.sel=nextPending(); return render(); }
+  if(t.dataset.nav){ UI={...UI,screen:'list',sel:null,editing:false,toast:null}; return render(); }
+  if(t.dataset.ver){ UI.version=+t.dataset.ver; UI.sel=null; UI.editing=false; return render(); }
+  if(t.hasAttribute('data-dark')){ UI.dark=!UI.dark; return render(); }
+  if(t.dataset.sel){ UI.sel = UI.sel===t.dataset.sel?null:t.dataset.sel; UI.editing=false; UI.toast=null; return render(); }
+  const act=t.dataset.act;
+  if(act==='approve'){ dispatch({type:'review',value:UI.sel,kind:'approve',by:UI.user}); afterReview(); render(); }
+  if(act==='correct'){ UI.editing=true; render(); }
+  if(act==='cancel'){ UI.editing=false; render(); }
+  if(act==='save'){ const c=app.querySelector('#cv').value.trim(), n=app.querySelector('#cn').value.trim(); if(!c) return; dispatch({type:'review',value:UI.sel,kind:'correct',content:c,note:n,by:UI.user}); afterReview(); render(); }
+});
+document.getElementById('strip').addEventListener('click',e=>{ const t=e.target.closest('[data-retry]'); if(t) dispatch({type:'retry',doc:t.dataset.retry}); });
+document.querySelector('.nav').addEventListener('click',e=>{
+  if(e.target.closest('[data-dark]')){ UI.dark=!UI.dark; return render(); }
+  if(e.target.closest('[data-signout]')){ UI={...UI,user:null,auth:'signin',screen:'list',sel:null}; return render(); }
+  if(e.target.closest('[data-nav]')){ UI={...UI,screen:'list',sel:null,editing:false,toast:null}; render(); }
+});
+document.querySelector('[data-min]').addEventListener('click',e=>{ const m=document.getElementById('sim').classList.toggle('min'); e.target.textContent=m?'Show':'Hide'; });
+document.addEventListener('keydown',e=>{
+  const tgt=e.composedPath()[0]; // annotation tool lives in a shadow root
+  if(UI.screen!=='detail'||!UI.sel||(tgt&&tgt.matches&&tgt.matches('input,textarea,[contenteditable]'))||e.metaKey||e.ctrlKey) return;
+  if(e.key==='a') app.querySelector('[data-act="approve"]')?.click();
+  if(e.key==='c'){ e.preventDefault(); app.querySelector('[data-act="correct"]')?.click(); }
+});
+
+// ---------- simulator
+const SCEN = [
+  {name:'1 · Review a fresh invoice', desc:'Invoice v1 just finished extracting. Open it from the list: the first value that needs review is already selected. Approve with A or the button; the next one is picked for you. Correct the vendor to "Meridian Office Supplies LLC" with a note.',
+   reset:()=>seed(), steps:[['Open the invoice',()=>{UI={...UI,screen:'detail',doc:'doc-invoice-001',version:null,editing:false,toast:null};UI.sel=nextPending();}]]},
+  {name:'2 · Queued to extracted', desc:'The market report is queued. Open it, then let the worker pick it up and finish. The page "polls": the banner changes and values appear without a reload. Watch the gaps at the bottom: one the model could not find, one whose quote was not verbatim.',
+   reset:()=>seed(), steps:[['Open the market report',()=>{UI={...UI,screen:'detail',doc:'doc-report-001',version:null,sel:null,editing:false,toast:null};}],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-report-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-report-001'});UI.sel=nextPending();}]]},
+  {name:'3 · Failed, then retry', desc:'The lease is extracting when the LLM call fails. The document turns Failed with the reason and a Retry, in the list and on the page. Retry queues a new extraction; this time it succeeds.',
+   reset:()=>seed(), steps:[['Go to the list',()=>{UI={...UI,screen:'list'}}],['LLM call fails',()=>dispatch({type:'fail',doc:'doc-lease-001',reason:'The model provider timed out after 3 attempts.'})],
+     ['Open the lease',()=>{UI={...UI,screen:'detail',doc:'doc-lease-001',version:null,sel:null};}],['Click Retry on the page (or here)',()=>dispatch({type:'retry',doc:'doc-lease-001'})],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-lease-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-lease-001'});UI.sel=nextPending();}]]},
+  {name:'4 · Revised invoice', desc:'Invoice v1 is fully reviewed (vendor corrected, the rest approved). The client sends v2. After it extracts, exactly due date and total amount need review, each with its v1 value beside it; the other three are carried over.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2 (header button)',()=>uploadNext('doc-invoice-001')],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-invoice-001'});UI.toast=null;UI.sel=nextPending();}],['Look at v1 (read-only)',()=>{UI.version=1;UI.sel=null;}]]},
+  {name:'5 · v2 fails, no values of its own', desc:'Same reviewed invoice, but v2\'s first extraction fails. v2 has no Current Extraction. Flip the second #20 switch above to compare: show v1\'s values read-only under the banner, or show none with a link to v1.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2',()=>uploadNext('doc-invoice-001')],['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],
+     ['LLM call fails',()=>dispatch({type:'fail',doc:'doc-invoice-001',reason:'The model provider timed out after 3 attempts.'})]]},
+  {name:'6 · Re-extract fails over good values', desc:'Reviewed invoice v1. Someone clicks Re-extract (or an impatient double upload). The new extraction fails: the banner sits over the last good values, which stay reviewable. Then retry succeeds: every reviewed value carries over, because nothing changed.',
+   reset:()=>seedReviewed(), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Click Re-extract',()=>dispatch({type:'reextract',doc:'doc-invoice-001'})],['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],
+     ['LLM call fails',()=>dispatch({type:'fail',doc:'doc-invoice-001',reason:'The model returned invalid structured output.'})],['Retry',()=>dispatch({type:'retry',doc:'doc-invoice-001'})],
+     ['Worker picks it up',()=>dispatch({type:'start',doc:'doc-invoice-001'})],['Extraction finishes',()=>{dispatch({type:'succeed',doc:'doc-invoice-001'});UI.sel=nextPending();}]]},
+  {name:'7 · v2 arrives mid-extraction (#20)', desc:'Invoice v1 is still extracting when v2 is uploaded. Pick a candidate with the first #20 switch above, then run the steps. Reject: the upload is refused with a message. Queue: v2 waits until v1 finishes, then compares against v1. Supersede: v1 is stopped and v2 starts now, with nothing to carry over.',
+   reset:()=>({...seedInvoiceBusy(),policy:S.policy,noValues:S.noValues}), steps:[['Open the invoice',()=>openDoc('doc-invoice-001')],['Upload v2',()=>uploadNext('doc-invoice-001')]]},
+];
+const openDoc = id => { UI={...UI,screen:'detail',doc:id,version:null,editing:false,toast:null}; UI.sel=nextPending(); };
+let tab=0, stepAt=0;
+function renderSim(){
+  document.getElementById('tabs').innerHTML = SCEN.map((s,i)=>`<button class="${i===tab?'on':''}" data-tab="${i}">${s.name}</button>`).join('');
+  const sc=SCEN[tab];
+  document.getElementById('scen').innerHTML = `<p>${sc.desc}</p><div class="steps">${sc.steps.map((st,i)=>`<button class="${i<stepAt?'done':i===stepAt?'next':''}" data-step="${i}">${i+1}. ${st[0]}</button>`).join('')}<button data-reset>Reset scenario</button></div>`;
+  const sw=(key,opts)=>opts.map(([v,l])=>`<button data-pol="${key}" data-v="${v}" style="${S[key]===v?'outline:2px solid var(--brand,#7a5af8)':''}">${l}</button>`).join('');
+  let free = `<div class="pol"><span>#20 candidate, new version mid-extraction:</span>${sw('policy',[['reject','Reject'],['queue','Queue'],['supersede','Supersede']])}</div>
+    <div class="pol"><span>#20 candidate, new version has no values yet:</span>${sw('noValues',[['none','Show none, link to previous'],['previous','Show previous version\'s, read-only']])}</div><p style="margin-top:10px">Free play:</p>`;
+  for(const d of S.docs) for(const v of d.versions){ const e=Lomi.latestExtraction(v), nm=esc(d.title.split(',')[0])+(d.versions.length>1?` v${v.n}`:''), k=`data-d="${d.id}" data-ver="${v.n}"`;
+    if(e.status==='queued') free += Lomi.blocked(d,e)?`<button disabled>${nm} waits for v${e.waitsFor}</button>`:`<button data-free="start" ${k}>Worker starts: ${nm}</button>`;
+    if(e.status==='extracting') free += `<button data-free="succeed" ${k}>Extraction succeeds: ${nm}</button><button data-free="fail" ${k}>Extraction fails: ${nm}</button>`; }
+  for(const d of S.docs) if(NEXTV[d.id] && !d.versions.some(x=>x.fixture===NEXTV[d.id])) free += `<button data-free="upload" data-d="${d.id}">Client uploads next version: ${esc(d.title.split(',')[0])}</button>`;
+  document.getElementById('free').innerHTML = free;
+  document.getElementById('state').innerHTML = S.docs.map(d=>{ const v=Lomi.currentVersion(d), ce=Lomi.currentExtraction(v), p=Lomi.progress(S,ce);
+    return `${esc(d.title)}: v${v.n}, latest extraction ${Lomi.latestExtraction(v).status}${v.extractions.length>1?` (${v.extractions.length} extractions)`:''}${ce?`, current extraction values: ${p.pending} pending, ${p.approved} approved, ${p.corrected} corrected, ${p.carried} carried over`:', no current extraction'}`; }).join('\n')
+    + (LAST?`\n<span class="chg">Last action: ${esc(JSON.stringify(LAST))}</span>`:'');
+}
+document.querySelector('.sim').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.tab){ tab=+t.dataset.tab; stepAt=0; const keep={policy:S.policy,noValues:S.noValues}; S={...SCEN[tab].reset(),...keep}; UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
+  if(t.hasAttribute('data-reset')){ stepAt=0; const keep={policy:S.policy,noValues:S.noValues}; S={...SCEN[tab].reset(),...keep}; UI={...UI,screen:'list',sel:null,editing:false,toast:null}; LAST=null; return render(); }
+  if(t.dataset.step){ const i=+t.dataset.step; SCEN[tab].steps[i][1](); stepAt=i+1; return render(); }
+  if(t.dataset.pol){ S=R(S,{type:'policy',set:{[t.dataset.pol]:t.dataset.v}}); return render(); }
+  if(t.dataset.free==='upload'){ uploadNext(t.dataset.d); return; }
+  if(t.dataset.free){ const a={type:t.dataset.free,doc:t.dataset.d,version:+t.dataset.ver}; if(a.type==='fail') a.reason='The model provider timed out after 3 attempts.'; dispatch(a); if(UI.screen==='detail'&&!UI.sel) {UI.sel=nextPending(); render();} }
+});
+render();
+</script>
+<!-- Annotation tool: Agentation (agentation.com), loaded with React from esm.sh just for this prototype.
+     Send posts to the local prototype server (review-ux-prototype.serve.mjs), which writes to a file the agent reads. -->
+<div id="agentation-root"></div>
+<script type="module">
+import React from 'https://esm.sh/react@19.2.0';
+import { createRoot } from 'https://esm.sh/react-dom@19.2.0/client';
+import { Agentation } from 'https://esm.sh/agentation@3.1.2?deps=react@19.2.0,react-dom@19.2.0';
+const context = () => window.protoContext ? window.protoContext() : {};
+async function send(output, annotations){
+  const r = await fetch('/annotations', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({output, annotations, context: context()})});
+  if(!r.ok) throw new Error('send failed');
+}
+createRoot(document.getElementById('agentation-root')).render(
+  React.createElement(Agentation, { appName: 'lomi review UX prototype (#25)', onSubmit: send })
+);
+</script></body></html>
